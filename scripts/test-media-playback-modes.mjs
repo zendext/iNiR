@@ -125,11 +125,11 @@ const controllerSource = readFileSync(new URL('../services/MprisController.qml',
 const player = { dbusName: 'browser', trackTitle: 'Video', position: 20, length: 20, lengthSupported: false, canSeek: true, isPlaying: true };
 const controller = {
     knownLengths: { browser: { title: 'Video', length: 120 } },
-    positionOffsets: { browser: 15 },
+    positionOffsets: { browser: 15 }, liveNames: {}, _lengthTrail: {},
     titleOf: player => player.trackTitle
 };
 const controllerContext = vm.createContext({ root: controller });
-for (const name of ['lengthOf', 'positionOf', '_setPositionOffset', 'clearPositionOffset', 'seek']) {
+for (const name of ['isLive', '_noteLength', 'lengthOf', 'positionOf', '_setPositionOffset', 'clearPositionOffset', 'seek']) {
     const signature = controllerSource.match(new RegExp(`function ${name}\\(([^)]*)\\)`));
     assert.ok(signature, `Missing ${name}`);
     const args = signature[1].replace(/:\s*\w+/g, '');
@@ -137,9 +137,10 @@ for (const name of ['lengthOf', 'positionOf', '_setPositionOffset', 'clearPositi
 }
 const popupSource = readFileSync(new URL('../modules/shared/mediaControls/PlayerControl.qml', import.meta.url), 'utf8');
 assert.match(popupSource, /id: playPauseIcon\b/, 'The playback mode buttons share a real transport icon');
-const timelineContext = vm.createContext({ root: { player }, MprisController: controller });
-const labels = [...popupSource.matchAll(/text: StringUtils\.friendlyTimeForSeconds\((.+)\)/g)]
-    .map(match => vm.runInContext(match[1], timelineContext));
+const timelineContext = vm.createContext({ root: { player }, MprisController: controller, Translation, StringUtils: { friendlyTimeForSeconds: seconds => seconds } });
+const labelExpressions = [...popupSource.matchAll(/text: (.*StringUtils\.friendlyTimeForSeconds\(.+\).*)/g)]
+    .map(match => match[1]);
+const labels = labelExpressions.map(expression => vm.runInContext(expression, timelineContext));
 assert.deepEqual(labels, [35, 120], 'Time labels use the corrected position and remembered length');
 const progress = blockAfter(popupSource, 'PlayerProgress {');
 for (const [property, expected] of [['position', 35], ['length', 120]]) {
@@ -153,3 +154,17 @@ vm.runInContext(`(${seek})(75)`, timelineContext);
 assert.equal(player.position, 75);
 assert.equal(controller.positionOffsets.browser, undefined, 'Seeking clears the old correction');
 console.log('PASS popup timeline: remembered length, corrected position and seeking');
+
+player.lengthSupported = true;
+for (const length of [90, 91, 92]) {
+    player.length = length;
+    controller._noteLength(player);
+}
+assert.equal(controller.isLive(player), true, 'A growing stream is live');
+assert.equal(controller.lengthOf(player), 0, 'Live streams have no seekable duration');
+assert.equal(vm.runInContext(labelExpressions[1], timelineContext), 'Live', 'Live streams show their state');
+player.length = 60;
+controller._noteLength(player);
+assert.equal(controller.isLive(player), false, 'A fixed track clears live state');
+assert.equal(controller.lengthOf(player), 60);
+console.log('PASS live streams: growing duration is live; a fixed track restores its timeline');

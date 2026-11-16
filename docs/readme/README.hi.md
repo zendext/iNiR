@@ -1,11 +1,18 @@
 <p align="center">
-  <img src="../images/releases/3.0.0/00-hero.webp" alt="iNiR 3.0: रात में बर्फ़ीले जंगल पर iRiS डेस्कटॉप" width="100%">
+  <img src="../shots/readme-hero.webp" alt="काम करता iRiS डेस्कटॉप: डैशबोर्ड विजेट्स के ऊपर Island में संगीत" width="100%">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="../images/readme/mark-light.svg">
+    <img src="../images/readme/mark-dark.svg" alt="" width="56">
+  </picture>
 </p>
 
 <h1 align="center">iNiR</h1>
 
 <p align="center">
-  <a href="https://github.com/YaLTeR/niri">Niri</a> के लिए एक पूरा डेस्कटॉप शेल। कोई परिवार चुनें, उसे अपने हिसाब से ढालें, और एक ही कमांड से उसे नया रखें।
+  <a href="https://github.com/YaLTeR/niri">Niri</a> और <a href="https://github.com/noctalia-dev/umbriel">Umbriel</a> के लिए एक पूरा डेस्कटॉप शेल। कोई परिवार चुनें, उसे अपने हिसाब से ढालें, और एक ही कमांड से उसे नया रखें।
 </p>
 
 <p align="center">
@@ -30,33 +37,26 @@
   </sub>
 </p>
 
-## 3.0 में नया
+## परिवार
 
-एक छोटा बेस जिसमें हर परिवार एक प्लगइन है, अपना रनटाइम, [inir.space](https://inir.space) पर एक घर, और iRiS के लिए नई Settings। एक `inir update` सब कुछ लाता है और आपकी कॉन्फ़िग बनाए रखता है। [पूरा चेंजलॉग पढ़ें](../../CHANGELOG.md)।
+<p align="center"><img src="../shots/readme-iris.webp" alt="iRiS" width="100%"><br><sub><b>iRiS</b> · किसी भी किनारे पर एक Island, जो आप खोलते हैं वही बन जाता है, साथ में एक डॉक</sub></p>
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="../images/releases/3.0.0/01-prism.webp" alt="Prism" width="100%"><br><sub><b>Prism</b><br>नई बनी iRiS Settings: हर विकल्प एक जगह, और वह जो बदलता है उसका लाइव पूर्वावलोकन।</sub></td>
-<td width="50%" valign="top"><img src="../images/releases/3.0.0/02-island.webp" alt="Island" width="100%"><br><sub><b>Island</b><br>संगीत, टाइमर और लाइव गतिविधियाँ ऊपर एक ही वस्तु में, सोलह डिज़ाइनों में।</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="../images/releases/3.0.0/04-airisu.webp" alt="AIRISU" width="100%"><br><sub><b>AIRISU</b><br>पहला Design: iRiS के इंजन पर अपने पैनल, लेआउट और अंदाज़।</sub></td>
-<td width="50%" valign="top"><img src="../images/releases/3.0.0/03-edit-mode.webp" alt="एडिट मोड" width="100%"><br><sub><b>एडिट मोड</b><br>डेस्कटॉप विजेट खींचें, आकार बदलें और सहेजें, फिर एक क्लिक में पूरा डेस्कटॉप बदलें।</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="../images/releases/3.0.0/06-material.webp" alt="Material" width="100%"><br><sub><b>Material</b><br>वही विजेट Material के अपने रूप में, नई Settings और टाइपोग्राफी के साथ।</sub></td>
-<td width="50%" valign="top"><img src="../images/releases/3.0.0/05-hub.webp" alt="iNiR Hub" width="100%"><br><sub><b>iNiR Hub</b><br>परिवार, Design, थीम और विजेट प्लगइन के रूप में, inir.space/hub पर और शेल के अंदर।</sub></td>
+<td width="50%" valign="top"><img src="../shots/readme-material.webp" alt="Material" width="100%"><br><sub><b>Material</b> · किसी भी किनारे पर बार, साइडबार, ओवरव्यू, और ग्लोबल स्टाइल</sub></td>
+<td width="50%" valign="top"><img src="../shots/readme-waffle.webp" alt="Waffle" width="100%"><br><sub><b>Waffle</b> · Windows 11 का टास्कबार और एक्शन सेंटर</sub></td>
 </tr>
 </table>
 
-## परिवार
-
-| Material | Waffle | iRiS |
-|:---:|:---:|:---:|
-| <img src="../shots/families-material.webp" alt="Material" width="290"> | <img src="../shots/families-waffle.webp" alt="Waffle" width="290"> | <img src="../shots/families-iris.webp" alt="iRiS" width="290"> |
-| किसी भी किनारे पर बार, साइडबार, ओवरव्यू, और नौ ग्लोबल स्टाइल | Windows 11 का टास्कबार और एक्शन सेंटर | किसी भी किनारे पर एक Island, जो आप खोलते हैं वही बन जाता है, साथ में एक डॉक |
-
 `Super+Shift+W` से इनके बीच बदलें। और अधिक लुक, विजेट, थीम और वेब ऐप्स [hub](https://inir.space/hub) में हैं।
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="../shots/readme-settings.webp" alt="सेटिंग्स" width="100%"><br><sub><b>सेटिंग्स</b> · हर विकल्प उसी रूप में जो वह बदलता है</sub></td>
+<td width="33%" valign="top"><img src="../shots/readme-edit.webp" alt="डेस्कटॉप" width="100%"><br><sub><b>डेस्कटॉप</b> · विजेट जिन्हें आप रखते, बड़ा करते और जमाते हैं</sub></td>
+<td width="33%" valign="top"><img src="../shots/readme-lock.webp" alt="लॉक" width="100%"><br><sub><b>लॉक</b> · शांत, आपके संगीत और समय के साथ</sub></td>
+</tr>
+</table>
 
 ## स्थापना
 
@@ -66,7 +66,7 @@ cd inir
 ./setup install
 ```
 
-Arch, Fedora, Debian, Ubuntu, Void और NixOS। हर एक के लिए ज़रूरी बातें [स्थापना गाइड](https://inir.space/docs/install/) में दी गई हैं।
+Arch, Fedora, Debian, Ubuntu, Void और NixOS। हर एक के लिए ज़रूरी बातें [स्थापना गाइड](https://inir.space/docs/install/) में दी गई हैं। यह Niri और Umbriel दोनों पर चलता है: Umbriel जोड़ने का तरीका [कंपोज़िटर](https://inir.space/docs/compositors/) में है।
 
 ## अपडेट
 
@@ -100,6 +100,7 @@ iNiR एक आधार है और उसके आसपास के ह�
 - [end-4](https://github.com/end-4/dots-hyprland): illogical-impulse, वे Hyprland dots जहाँ से iNiR शुरू हुआ
 - [Quickshell](https://quickshell.outfoxxed.me/), outfoxxed द्वारा: फ़्रेमवर्क, और वह API जिसके साथ qs-rs संगत रहता है
 - [Niri](https://github.com/YaLTeR/niri), YaLTeR द्वारा: कंपोज़िटर
+- [Umbriel](https://github.com/noctalia-dev/umbriel), Noctalia टीम द्वारा: दूसरा कंपोज़िटर जिस पर iNiR चलता है
 - [Gakuseei](https://github.com/Gakuseei): [Ricelin](https://github.com/Gakuseei/Ricelin), जहाँ से पिल बार और washi व flame लुक आते हैं
 - [pctrade/end4-pC](https://github.com/pctrade/end4-pC): एक फ़ॉर्क, जिसमें अपनाने लायक विचार हैं
 - हर वह व्यक्ति जो [योगदान](https://github.com/snowarch/iNiR/graphs/contributors) देता है और Discord पर परखता है

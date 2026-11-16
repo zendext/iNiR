@@ -1,8 +1,10 @@
 # Local changes
 
-This fork tracks iNiR v3.0.1 (`4c7cab0b`). The pre-upgrade recovery point is
-`140c4719`. The [v2.33.0 inventory](https://github.com/zendext/iNiR/blob/140c4719/docs/LOCAL_CHANGES.md)
-records the previous runtime checks and the original implementation paths.
+This fork tracks upstream `main` at `28365436` (v3.1.1 and its seven subsequent
+fixes). The pre-update recovery point is `8f7890ec`, based on v3.0.1
+(`4c7cab0b`). The pre-v3 recovery point remains `140c4719`.
+The [v2.33.0 inventory](https://github.com/zendext/iNiR/blob/140c4719/docs/LOCAL_CHANGES.md)
+records the earlier runtime checks and original implementation paths.
 
 | Area | Behavior in this fork |
 | --- | --- |
@@ -25,7 +27,8 @@ page. The fork uses those implementations.
 iNiR 3.x loads Material, iRiS, and Waffle from the Hub. The three
 [patches](../local-families) apply to the Hub revision in
 [`upstream-revision`](../local-families/upstream-revision). The catalogue uses
-versions 2.35.1006 (Material), 2.33.1062 (iRiS), and 2.34.1008 (Waffle).
+versions 2.36.1002 (Material), 2.33.1087 (iRiS), and 2.34.1016 (Waffle), based on
+upstream 2.36.2, 2.33.87, and 2.34.16 at Hub revision `3d842b24`.
 
 In a repo-linked checkout, with the upstream `inir` CLI and its Hub commands available:
 
@@ -52,8 +55,17 @@ node scripts/test-bar-sidebar-routing.mjs
 node scripts/test-iris-calendar.mjs
 node scripts/test-iris-playback-modes.mjs
 node scripts/test-media-playback-modes.mjs
-QT_QPA_PLATFORM=offscreen qmltestrunner -input tests/tst_bar_breakpoints.qml
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_bar_breakpoints.qml
 ```
+
+Use the Qt 6 test runner; its path above is the Arch Linux location. The
+2026-11-16 update passed all five local Node checks, 21 Qt breakpoint checks,
+and parsing of the 45 retained or patched QML files. The media check includes
+upstream's live-stream state and the ordinary track's remembered duration.
+An isolated Niri session with qs-rs 0.1.8 loaded all three families, opened
+Material's sidebars, control panel and media popup and iRiS's Today and control
+panels, loaded the 2026/2027 holiday caches, and fetched Open-Meteo weather.
+The matching pinned helpers are inir-cli 0.2.15 and inir-accel 0.1.2.
 
 Keep the [multi-monitor safety rules](../AGENTS.md) when changing native window
 routing. Source-level routing checks cover two outputs and swapped sidebar roles.

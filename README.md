@@ -1,11 +1,18 @@
 <p align="center">
-  <img src="docs/images/releases/3.0.0/00-hero.webp" alt="iNiR 3.0: the iRiS desktop on a snowy forest at night" width="100%">
+  <img src="docs/shots/readme-hero.webp" alt="The iRiS desktop at work: the Island playing music over the dashboard widgets" width="100%">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/mark-light.svg">
+    <img src="docs/images/readme/mark-dark.svg" alt="" width="56">
+  </picture>
 </p>
 
 <h1 align="center">iNiR</h1>
 
 <p align="center">
-  A complete desktop shell for <a href="https://github.com/YaLTeR/niri">Niri</a>.<br>
+  A complete desktop shell for <a href="https://github.com/YaLTeR/niri">Niri</a> and <a href="https://github.com/noctalia-dev/umbriel">Umbriel</a>.<br>
   Pick a family, make it yours, keep it current with one command.
 </p>
 
@@ -31,34 +38,26 @@
   </sub>
 </p>
 
-## What's new in 3.0
+## Families
 
-A small base with every family as a plugin, a runtime of its own, a home at [inir.space](https://inir.space), and a
-new Settings for iRiS. One `inir update` brings it and keeps your config. [Read the whole changelog](CHANGELOG.md).
+<p align="center"><img src="docs/shots/readme-iris.webp" alt="iRiS" width="100%"><br><sub><b>iRiS</b> · One Island on any edge that becomes what you open, plus a dock</sub></p>
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/releases/3.0.0/01-prism.webp" alt="Prism" width="100%"><br><sub><b>Prism</b><br>iRiS Settings rebuilt: every option in one place, with a live preview of what it changes.</sub></td>
-<td width="50%" valign="top"><img src="docs/images/releases/3.0.0/02-island.webp" alt="The Island" width="100%"><br><sub><b>The Island</b><br>Music, timers and live activities in one object at the top, in sixteen designs.</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="docs/images/releases/3.0.0/04-airisu.webp" alt="AIRISU" width="100%"><br><sub><b>AIRISU</b><br>The first Design: its own panels, layout and voice on the iRiS engine.</sub></td>
-<td width="50%" valign="top"><img src="docs/images/releases/3.0.0/03-edit-mode.webp" alt="Edit mode" width="100%"><br><sub><b>Edit mode</b><br>Drag, resize and save desktop widgets, then switch whole desktops in one click.</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="docs/images/releases/3.0.0/06-material.webp" alt="Material" width="100%"><br><sub><b>Material</b><br>The same widgets in Material's own faces, with its rebuilt Settings and type.</sub></td>
-<td width="50%" valign="top"><img src="docs/images/releases/3.0.0/05-hub.webp" alt="iNiR Hub" width="100%"><br><sub><b>iNiR Hub</b><br>Families, Designs, themes and widgets as plugins, at inir.space/hub and inside the shell.</sub></td>
+<td width="50%" valign="top"><img src="docs/shots/readme-material.webp" alt="Material" width="100%"><br><sub><b>Material</b> · A bar on any edge, sidebars, overview, global styles</sub></td>
+<td width="50%" valign="top"><img src="docs/shots/readme-waffle.webp" alt="Waffle" width="100%"><br><sub><b>Waffle</b> · A Windows 11 taskbar and action center</sub></td>
 </tr>
 </table>
 
-## Families
-
-| Material | Waffle | iRiS |
-|:---:|:---:|:---:|
-| <img src="docs/shots/families-material.webp" alt="Material" width="290"> | <img src="docs/shots/families-waffle.webp" alt="Waffle" width="290"> | <img src="docs/shots/families-iris.webp" alt="iRiS" width="290"> |
-| A bar on any edge, sidebars, overview, nine global styles | A Windows 11 taskbar and action center | One Island on any edge that becomes what you open, plus a dock |
-
 `Super+Shift+W` switches between them. More looks, widgets, themes and web apps are in the [hub](https://inir.space/hub).
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/shots/readme-settings.webp" alt="Settings" width="100%"><br><sub><b>Settings</b> · Each option drawn as what it changes</sub></td>
+<td width="33%" valign="top"><img src="docs/shots/readme-edit.webp" alt="Desktop" width="100%"><br><sub><b>Desktop</b> · Widgets you place, size and stack</sub></td>
+<td width="33%" valign="top"><img src="docs/shots/readme-lock.webp" alt="Lock" width="100%"><br><sub><b>Lock</b> · Calm, with your music and the time</sub></td>
+</tr>
+</table>
 
 ## Install
 
@@ -68,7 +67,7 @@ cd inir
 ./setup install
 ```
 
-Arch, Fedora, Debian, Ubuntu, Void and NixOS. The [install guide](https://inir.space/docs/install/) has what each one needs.
+Arch, Fedora, Debian, Ubuntu, Void and NixOS. The [install guide](https://inir.space/docs/install/) has what each one needs. It runs on Niri and on Umbriel: [Compositors](https://inir.space/docs/compositors/) shows how to add Umbriel.
 
 ## Update
 
@@ -102,6 +101,7 @@ iNiR is a base and the parts around it, each in its own repository. Nothing comp
 - [end-4](https://github.com/end-4/dots-hyprland): illogical-impulse, the Hyprland dots iNiR started from
 - [Quickshell](https://quickshell.outfoxxed.me/) by outfoxxed: the framework, and the API qs-rs keeps
 - [Niri](https://github.com/YaLTeR/niri) by YaLTeR: the compositor
+- [Umbriel](https://github.com/noctalia-dev/umbriel) by the Noctalia team: the other compositor iNiR runs on
 - [Gakuseei](https://github.com/Gakuseei): [Ricelin](https://github.com/Gakuseei/Ricelin), where the pill bar and the washi and flame look come from
 - [pctrade/end4-pC](https://github.com/pctrade/end4-pC): a fork with ideas worth taking
 - Everyone who [contributes](https://github.com/snowarch/iNiR/graphs/contributors) and tests on Discord

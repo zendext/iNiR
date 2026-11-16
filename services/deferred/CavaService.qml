@@ -292,7 +292,7 @@ Singleton {
     Process {
         id: configGen
         running: false
-        command: ["/usr/bin/bash", root.scriptPath, root.configPath,
+        command: ["bash", root.scriptPath, root.configPath,
             String(root.cfgFramerate), String(root.cfgSensitivity),
             String(root._generationBars), String(root.cfgStereo),
             root.playerDesktopEntry, root.cfgBlockedAppsJson]
@@ -319,6 +319,9 @@ Singleton {
         id: cavaProc
         running: false
         command: ["cava", "-p", root.configPath]
+        // A source that goes away (the one stream captured beside a filtered app, an unplugged sink) ends cava
+        // instead of PipeWire relinking it to the microphone; the exit re-resolves the source.
+        environment: ({ PIPEWIRE_PROPS: "{ node.dont-reconnect = true }" })
         onRunningChanged: {
             if (!running) {
                 if (root._pendingRestart && root.active) {

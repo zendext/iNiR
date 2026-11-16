@@ -206,7 +206,7 @@
         "backdrop": {
             "blurRadius": 40,
             "contrast": 0,
-            "dim": 40,
+            "dim": 0,
             "enable": true,
             "enableAnimatedBlur": false,
             "saturation": 0,
@@ -226,8 +226,8 @@
         "videoPause": "covered",
         "effects": {
             "blurRadius": 22,
-            "dim": 30,
-            "dynamicDim": 20,
+            "dim": 0,
+            "dynamicDim": 0,
             "enableBlur": true,
             "ripple": {
                 "enable": false,
@@ -952,7 +952,8 @@
         "code": "0;P;d;1;0l;10;0o;2;1b;0"
     },
     "display": {
-        "primaryMonitor": ""
+        "primaryMonitor": "",
+        "limitedRange": []
     },
     "hacks": {
         "arbitraryRaceConditionDelay": 20
@@ -1148,8 +1149,7 @@
         "clickthroughOpacity": 0.8,
         "darkenScreen": false,
         "floatingImage": {
-            "imageSource": "",
-            "scale": 0.5
+            "imageSource": ""
         },
         "openingZoomAnimation": false,
         "scrimAnimationDurationMs": 60,
@@ -1617,6 +1617,7 @@
             "legibleAlways": false,
             "design": "iris",
             "material": "glass",
+            "blur": 100,
             "weight": "regular",
             "rim": false,
             "outline": "auto",
@@ -1758,6 +1759,7 @@
             "themeColoursOnly": false,
             "settingsPanel": "prism",
             "settingsHost": "overlay",
+            "settingsRail": "auto",
             "settingsLayout": "classic",
             "settingsOriginal": false,
             "settingsHome": [
@@ -1979,6 +1981,7 @@
                 "settings"
             ],
             "design": "halo",
+            "designFace": true,
             "sunLight": true,
             "blockStyle": "plain",
             "scrollAction": "volume",
@@ -2143,6 +2146,7 @@
         },
         "bubbles": {
             "scale": 100,
+            "screenList": [],
             "left": {
                 "place": "island",
                 "fx": 0.5,
@@ -2340,6 +2344,8 @@
             "notchCurve": 100,
             "fromCorner": true,
             "reserve": true,
+            "autoHide": false,
+            "revealOnEmpty": true,
             "apps": []
         },
         "anime": {
@@ -2601,7 +2607,7 @@
                 "useMainWallpaper": true,
                 "wallpaperPath": "",
                 "blurRadius": 32,
-                "dim": 35,
+                "dim": 0,
                 "saturation": 0,
                 "contrast": 0,
                 "vignetteEnabled": false,
@@ -2901,36 +2907,9 @@
         "verbose": false,
         "shuffleMode": false,
         "repeatMode": 0,
-        "recentSearches": [],
-        "queue": [],
-        "playlists": [],
-        "liked": [],
-        "lastLikedSync": "",
         "upNextNotifications": true,
         "suppressUpNextInFullscreen": true,
-        "volume": 100,
-        "profile": {
-            "name": "",
-            "avatar": "",
-            "url": ""
-        },
-        "cache": {
-            "playlists": [],
-            "albums": [],
-            "liked": []
-        },
-        "resume": {
-            "videoId": "",
-            "title": "",
-            "artist": "",
-            "thumbnail": "",
-            "url": "",
-            "position": 0,
-            "wasPlaying": false,
-            "activePlaylist": [],
-            "currentIndex": -1,
-            "activePlaylistSource": ""
-        }
+        "volume": 100
     },
     "screenTime": {
         "enable": false,
@@ -2938,6 +2917,7 @@
         "retentionDays": 30
     },
     "material": {
+        "factoryLook": 1,
         "style": {
             "globalStyle": "material",
             "island": {
@@ -3485,7 +3465,7 @@
                     "crypto",
                     "worldclock"
                 ],
-                "spacing": 8,
+                "spacing": 24,
                 "crypto_settings": {
                     "refreshInterval": 300,
                     "coins": [
@@ -3531,17 +3511,17 @@
                     {
                         "icon": "terminal",
                         "name": "Terminal",
-                        "cmd": "/usr/bin/kitty"
+                        "cmd": "kitty"
                     },
                     {
                         "icon": "web",
                         "name": "Browser",
-                        "cmd": "/usr/bin/firefox"
+                        "cmd": "firefox"
                     },
                     {
                         "icon": "code",
                         "name": "Code",
-                        "cmd": "/usr/bin/code"
+                        "cmd": "code"
                     }
                 ]
             }

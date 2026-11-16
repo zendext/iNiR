@@ -511,8 +511,10 @@
       "widgetName",
       "enabled"
      ],
-     "description": "Enable or disable a built-in desktop widget",
-     "values": []
+     "description": "Enable or disable a desktop widget: a built-in one by its key, a hub one as `custom.<id>`",
+     "values": [
+      "custom."
+     ]
     }
    ]
   },
@@ -780,6 +782,21 @@
      "name": "get",
      "args": [],
      "description": "JSON: the mode in use, the colour theme, the saved choice, whether the wallpaper decides and iRiS's scheme",
+     "values": []
+    }
+   ]
+  },
+  {
+   "name": "colorPicker",
+   "family": "shared",
+   "description": "Takes one colour from the screen: every screen stands still under a loupe, a click copies that pixel's hex.",
+   "notes": "```kdl\nSuper+Shift+C { spawn \"inir\" \"colorpicker\"; }\n```",
+   "example": "Super+Shift+C { spawn \"inir\" \"colorpicker\"; }",
+   "functions": [
+    {
+     "name": "pick",
+     "args": [],
+     "description": "Take a colour from the screen and copy its hex",
      "values": []
     }
    ]
@@ -1292,6 +1309,14 @@
       "next",
       "prev"
      ]
+    },
+    {
+     "name": "togglePage",
+     "args": [
+      "name"
+     ],
+     "description": "One key for a page: expand the island on it, or collapse the island when that page already shows ```kdl Mod+S { spawn \"inir\" \"iris\" \"togglePage\" \"desktop\"; } ```",
+     "values": []
     },
     {
      "name": "close",
@@ -2228,7 +2253,7 @@
   {
    "name": "livePins",
    "family": "shared",
-   "description": "Live snips: a part of a window kept on screen, streamed, even when the window is on another workspace (qs-rs on niri).",
+   "description": "Live snips: a part of a window kept on screen, streamed, even when the window is on another workspace (qs-rs on niri and Umbriel).",
    "notes": "",
    "example": "",
    "functions": [
@@ -2247,7 +2272,7 @@
     {
      "name": "frame",
      "args": [],
-     "description": "Pick a window and drag over the part to keep",
+     "description": "Pick a window to pin whole, or drag over the part to keep",
      "values": []
     },
     {
@@ -2274,15 +2299,6 @@
      "name": "clear",
      "args": [],
      "description": "Remove every pin",
-     "values": []
-    },
-    {
-     "name": "place",
-     "args": [
-      "id",
-      "place"
-     ],
-     "description": "Where the pin lives",
      "values": []
     },
     {
@@ -3011,7 +3027,7 @@
   {
    "name": "overlay",
    "family": "shared",
-   "description": "Floating tools (Super+G): notes, images, crosshair, recorder, resources and other pinnable desktop tools.",
+   "description": "Floating tools (Super+G): a bench of game tools over the screen (recorder, mixer, resources, FPS cap, crosshair, notes, a picture, notifications, Discord, game performance); a pinned tool stays once it closes.",
    "notes": "```kdl\nSuper+G { spawn \"inir\" \"overlay\" \"toggle\"; }\n```",
    "example": "Super+G { spawn \"inir\" \"overlay\" \"toggle\"; }",
    "functions": [
@@ -3022,27 +3038,61 @@
      "values": []
     },
     {
+     "name": "open",
+     "args": [],
+     "description": "Open Floating tools",
+     "values": []
+    },
+    {
+     "name": "close",
+     "args": [],
+     "description": "Close Floating tools (pinned tools stay)",
+     "values": []
+    },
+    {
      "name": "tool",
      "args": [
       "identifier",
       "action"
      ],
-     "description": "Show or hide one floating tool by id (`crosshair`, `fpsLimiter`, `floatingImage`, `recorder`, `resources`, `notes`, `discord`, `volumeMixer`, `notifications`, `gamePerformance`): `on`, `off` or `toggle`",
+     "description": "Show or hide one floating tool by id (`crosshair`, `fpsLimiter`, `floatingImage`, `recorder`, `resources`, `network`, `notes`, `discord`, `volumeMixer`, `notifications`, `gamePerformance`, `clock`, `timer`): `on`, `off` or `toggle`",
      "values": [
       "crosshair",
       "fpsLimiter",
       "floatingImage",
       "recorder",
       "resources",
+      "network",
       "notes",
       "discord",
       "volumeMixer",
       "notifications",
       "gamePerformance",
+      "clock",
+      "timer",
       "on",
       "off",
       "toggle"
      ]
+    },
+    {
+     "name": "pin",
+     "args": [
+      "identifier",
+      "action"
+     ],
+     "description": "Pin one floating tool so it stays over the screen when the bench closes: `on`, `off` or `toggle`",
+     "values": [
+      "on",
+      "off",
+      "toggle"
+     ]
+    },
+    {
+     "name": "arrange",
+     "args": [],
+     "description": "Lay every open tool out again, side by side from the screen's edges",
+     "values": []
     }
    ]
   },
@@ -3291,6 +3341,41 @@
      "name": "current",
      "args": [],
      "description": "Return the selector state (open/action/mode) as JSON",
+     "values": []
+    }
+   ]
+  },
+  {
+   "name": "scratchpad",
+   "family": "shared",
+   "description": "Umbriel's scratchpad: windows set aside, hidden until shown over whatever workspace is in front.",
+   "notes": "Umbriel only; on Niri every verb does nothing. Without named `[[scratchpad]]` entries Umbriel keeps one\nimplicit pad; with them, these act on the pad the window is in or the one already holding windows.\n\n```kdl\nMod+Grave { spawn \"inir\" \"scratchpad\" \"toggle\"; }\n```",
+   "example": "Mod+Grave { spawn \"inir\" \"scratchpad\" \"toggle\"; }",
+   "functions": [
+    {
+     "name": "toggle",
+     "args": [],
+     "description": "Show or hide the scratchpad",
+     "values": []
+    },
+    {
+     "name": "send",
+     "args": [],
+     "description": "Send the focused window to the scratchpad",
+     "values": []
+    },
+    {
+     "name": "restore",
+     "args": [
+      "windowId"
+     ],
+     "description": "Return a scratchpad window to the workspace it came from (0 for the focused one)",
+     "values": []
+    },
+    {
+     "name": "list",
+     "args": [],
+     "description": "The windows in the scratchpad (JSON array of id, app_id, title, scratchpad, visible)",
      "values": []
     }
    ]
@@ -4508,6 +4593,7 @@
   "cliphist-service": "cliphistService",
   "close-confirm": "closeConfirm",
   "color-mode": "colorMode",
+  "color-picker": "colorPicker",
   "control-panel": "controlPanel",
   "coverflow-selector": "coverflowSelector",
   "custom-widgets": "customWidgets",
