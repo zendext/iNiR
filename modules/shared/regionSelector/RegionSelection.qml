@@ -301,14 +301,12 @@ PanelWindow {
     Process {
         id: screenshotProc
         running: false
-        command: ["bash", "-c", `mkdir -p '${StringUtils.shellSingleQuoteEscape(root.screenshotDir)}' && grim -o '${StringUtils.shellSingleQuoteEscape(root.screen.name)}' '${StringUtils.shellSingleQuoteEscape(root.screenshotPath)}'`]
+        command: ["bash", "-c", `mkdir -p '${StringUtils.shellSingleQuoteEscape(root.screenshotDir)}' && grim -l 1 -o '${StringUtils.shellSingleQuoteEscape(root.screen.name)}' '${StringUtils.shellSingleQuoteEscape(root.screenshotPath)}'`]
         onExited: (exitCode, exitStatus) => {
+            root.screenshotReady = (exitCode === 0)
             root.captured = true
             if (exitCode !== 0) {
-                root.screenshotReady = false
                 Quickshell.execDetached(["notify-send", "Region search failed", "grim failed to capture the screen" , "-a", "Region Selector", "-t", "4000"])
-            } else {
-                root.screenshotReady = true
             }
             if (root.enableContentRegions) imageDetectionProcess.running = true;
             root.preparationDone = !checkRecordingProc.running;
@@ -528,14 +526,19 @@ PanelWindow {
     }
 
     Rectangle {
+        id: selectionOverlay
+        readonly property bool ready: root.captured && (!root.screenshotReady
+            || frozenFrame.status === Image.Ready || frozenFrame.status === Image.Error)
         anchors.fill: parent
         color: "transparent"
-        opacity: root.captured ? 1 : 0
+        opacity: ready ? 1 : 0
 
         Image {
+            id: frozenFrame
             anchors.fill: parent
             source: root.visible && root.screenshotReady ? `file://${root.screenshotPath}` : ""
             fillMode: Image.PreserveAspectFit
+            asynchronous: true
             cache: false
         }
 
@@ -549,6 +552,7 @@ PanelWindow {
         MouseArea {
             id: mouseArea
             anchors.fill: parent
+            enabled: selectionOverlay.ready
             cursorShape: Qt.CrossCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             hoverEnabled: true

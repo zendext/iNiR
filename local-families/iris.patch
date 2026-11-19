@@ -1,3 +1,15 @@
+diff --git a/families/iris/bar/island/IslandDesktopPage.qml b/families/iris/bar/island/IslandDesktopPage.qml
+index 318eaf5..02912fe 100644
+--- a/families/iris/bar/island/IslandDesktopPage.qml
++++ b/families/iris/bar/island/IslandDesktopPage.qml
+@@ -274,7 +274,6 @@ ColumnLayout {
+                     active: page.showBanner
+                     screen: page.island.targetScreen
+                     live: page.current && page.island.visualExpanded
+-                    asynchronous: page.island.heroPreloadItem.status !== Image.Ready
+                     decodeSize: Qt.size(page.island.heroDecodeWidth, 0)
+                 }
+                 IrisHeaderScrim {
 diff --git a/families/iris/components/IrisPlaybackModeButton.qml b/families/iris/components/IrisPlaybackModeButton.qml
 new file mode 100644
 index 0000000..8d1c82e
@@ -122,21 +134,22 @@ index 3bbfab5..a6d465c 100644
      }
  }
 diff --git a/families/iris/hub.json b/families/iris/hub.json
-index a4d0d64..c14e32b 100644
+index a4d0d64..bef3124 100644
 --- a/families/iris/hub.json
 +++ b/families/iris/hub.json
-@@ -1,7 +1,8 @@
+@@ -1,7 +1,9 @@
  {
      "$schema": "../../schema/hub.schema.json",
 -    "version": "2.33.87",
-+    "version": "2.33.1087",
++    "version": "2.33.1088",
      "changes": {
++        "2.33.1088": ["Load the Island desktop banner without blocking the shell."],
 +        "2.33.1087": ["Preserve the downstream iNiR customizations."],
        "2.33.87": ["Bubbles hide like the Island and the Dock: Settings › Bubbles › Visibility, with the same three options (#10)", "With more than one screen, the widget gallery chooses where a widget goes: one screen or every screen (#9)"],
        "2.33.86": ["Floating tools (Super+G): Clock, Timer and Network join the bench, set up in iRiS Settings › Gaming & Fullscreen › Floating tools", "Island timers: right click stops one (with Undo), middle click pauses it; the open Island has pause and stop, and the time reads whole", "The dock slides its icons into place when an app opens or closes, without a flicker", "Text fields open their right-click menu in iRiS's look, inside the panel, so a sidebar no longer closes under it", "Window previews in Orbit and the Overview stay live when focus moves", "A fresh install starts with no wallpaper or backdrop dim"],
        "2.33.85": ["Choosing a file, a folder or a picture opens the shell's own picker in your colours, not a white window"],
 diff --git a/families/iris/plugin.json b/families/iris/plugin.json
-index bec62c1..834ac77 100644
+index bec62c1..efba163 100644
 --- a/families/iris/plugin.json
 +++ b/families/iris/plugin.json
 @@ -5,7 +5,7 @@
@@ -144,7 +157,7 @@ index bec62c1..834ac77 100644
    "tagline": "Island, pieces and a Dock on any edge.",
    "icon": "visibility",
 -  "version": "2.33.87",
-+  "version": "2.33.1087",
++  "version": "2.33.1088",
    "provides": "modules/iris",
    "wears": ["iris.appearance.design"],
    "parts": {

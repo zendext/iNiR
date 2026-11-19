@@ -17,6 +17,7 @@ records the earlier runtime checks and original implementation paths.
 | File manager | New defaults, the installer preference, and file shortcuts prefer Dolphin. The configuration migration preserves existing pinned apps. |
 | Screen routing | Material's right sidebar button reflects its own output. The shared context menu and Material media/tray backdrops follow the source window. The Material settings overlay and screen keyboard take the configured primary screen when their windows are created. |
 | Playback modes | The shared media popup, Material's left media widget, and the iRiS control center and classic medium/large music widgets expose repeat and shuffle when the displayed player supports them. The popup retains upstream's shared timeline and symmetric time labels. See [Audio and media](AUDIO_MEDIA.md#media-players). |
+| Region capture | The selector decodes the frozen frame in the background and enables selection when the preview is ready. The iRiS Island's desktop banner also loads asynchronously, including when its preloaded image uses a different size. |
 
 Upstream provides the maximum CPU/GPU temperature in the bar, per-output Orbit
 corners and sidebar clicks, and repeat/shuffle on the iRiS media card and Island
@@ -27,7 +28,7 @@ page. The fork uses those implementations.
 iNiR 3.x loads Material, iRiS, and Waffle from the Hub. The three
 [patches](../local-families) apply to the Hub revision in
 [`upstream-revision`](../local-families/upstream-revision). The catalogue uses
-versions 2.36.1002 (Material), 2.33.1087 (iRiS), and 2.34.1016 (Waffle), based on
+versions 2.36.1002 (Material), 2.33.1088 (iRiS), and 2.34.1016 (Waffle), based on
 upstream 2.36.2, 2.33.87, and 2.34.16 at Hub revision `3d842b24`.
 
 In a repo-linked checkout, with the upstream `inir` CLI and its Hub commands available:
@@ -66,6 +67,12 @@ An isolated Niri session with qs-rs 0.1.8 loaded all three families, opened
 Material's sidebars, control panel and media popup and iRiS's Today and control
 panels, loaded the 2026/2027 holiday caches, and fetched Open-Meteo weather.
 The matching pinned helpers are inir-cli 0.2.15 and inir-accel 0.1.2.
+
+For region capture, cold-open the iRiS Island's desktop page with a large PNG
+wallpaper while the screenshot selector is open. The selector should respond to
+dragging and Escape while the banner loads. A copied region should match the
+frozen frame at the output's pixel scale, and the saved PNG should match the
+image on the clipboard.
 
 Keep the [multi-monitor safety rules](../AGENTS.md) when changing native window
 routing. Source-level routing checks cover two outputs and swapped sidebar roles.
