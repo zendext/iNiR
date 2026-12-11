@@ -1,0 +1,27 @@
+diff --git a/families/nihil/hub.json b/families/nihil/hub.json
+index 056714d1fa5ef3fd2ada787cb872a7725f7b16c7..d8796fc3bdee7c5e578250d56c9f1b99575405f5 100644
+--- a/families/nihil/hub.json
++++ b/families/nihil/hub.json
+@@ -1,7 +1,8 @@
+ {
+   "$schema": "../../schema/hub.schema.json",
+-  "version": "4.9.4",
++  "version": "4.9.1004",
+   "changes": {
++    "4.9.1004": ["Keep NiHiL compatible with the iNiR 3.2.0 release."],
+     "4.9.4": [
+       "The welcome wizard sets the bar's edge and whether it floats or meets the edge"
+     ],
+diff --git a/families/nihil/plugin.json b/families/nihil/plugin.json
+index fd8acc8ab515ba58755e581cea9d8e2e4b81ba91..5f900dbed82b18970ca6d4877a5b03049a0e8da0 100644
+--- a/families/nihil/plugin.json
++++ b/families/nihil/plugin.json
+@@ -5,7 +5,7 @@
+   "summary": "A floating glass bar on any edge and one dashboard that holds every page.",
+   "tagline": "Glass bar, one dashboard for every page, procedural glass.",
+   "icon": "blur_circular",
+-  "version": "4.9.4",
++  "version": "4.9.1004",
+   "provides": "modules/nihil",
+   "parts": {
+     "critical": "critical/ShellNihilCriticalPanels.qml",

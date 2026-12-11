@@ -1,8 +1,8 @@
 diff --git a/families/ii/MaterialConfigSchema.qml b/families/ii/MaterialConfigSchema.qml
-index 63d7995..ac284e0 100644
+index d0e06c8df6c0f8539c0b381a7a7725c035cab58b..420a3ff97eb547632ea382577087ea464d9370da 100644
 --- a/families/ii/MaterialConfigSchema.qml
 +++ b/families/ii/MaterialConfigSchema.qml
-@@ -501,7 +501,7 @@ JsonObject {
+@@ -513,7 +513,7 @@ JsonObject {
                  {
                      "icon": "folder",
                      "name": "Files",
@@ -13,7 +13,7 @@ index 63d7995..ac284e0 100644
                      "icon": "terminal",
 diff --git a/families/ii/bar/BarBreakpoints.js b/families/ii/bar/BarBreakpoints.js
 new file mode 100644
-index 0000000..f862d75
+index 0000000000000000000000000000000000000000..f862d7531305d2f92dd705c1046063b08524d357
 --- /dev/null
 +++ b/families/ii/bar/BarBreakpoints.js
 @@ -0,0 +1,11 @@
@@ -29,7 +29,7 @@ index 0000000..f862d75
 +        && moduleId !== "battery"
 +}
 diff --git a/families/ii/bar/BarContent.qml b/families/ii/bar/BarContent.qml
-index bbf6f7a..a1d5aea 100644
+index 0ac79787d0cd5e7b4273a9640e4addad430eefc2..3cab49bea29ab0cf11f687d5e69e73ef48b0e871 100644
 --- a/families/ii/bar/BarContent.qml
 +++ b/families/ii/bar/BarContent.qml
 @@ -10,6 +10,7 @@ import qs.modules.common.models
@@ -40,7 +40,7 @@ index bbf6f7a..a1d5aea 100644
  import QtQuick.Effects
  import Qt5Compat.GraphicalEffects as GE
  
-@@ -512,6 +513,7 @@ Item { // Bar content region
+@@ -527,6 +528,7 @@ Item { // Bar content region
          if (id === "spacer") return root._fillWidth(id, zone) || root._spacerMinimumWidth > 0;
          if (id === "tray") return root._moduleVisible("sysTray") && root.useShortenedForm === 0;
          if (!root._moduleVisible(id)) return false;
@@ -48,7 +48,7 @@ index bbf6f7a..a1d5aea 100644
          if (id === "activeWindow")
              return root.taskbarEnabled || root.useShortenedForm === 0;
          if (id === "media") return root.useShortenedForm < 2;
-@@ -1672,7 +1674,7 @@ Item { // Bar content region
+@@ -1723,7 +1725,7 @@ Item { // Bar content region
                  z: -1
              }
  
@@ -58,7 +58,7 @@ index bbf6f7a..a1d5aea 100644
                  ? (toggled ? Appearance.regalia.primaryPlateInk : Appearance.regalia.onColor)
                  : root.zzzEverywhere
 diff --git a/families/ii/bar/Media.qml b/families/ii/bar/Media.qml
-index b260ed1..7c45e6b 100644
+index b260ed11a4059b092ac1eec7c411c2430c904811..7c45e6b321e214089f21caeaf71ef929c1ec7921 100644
 --- a/families/ii/bar/Media.qml
 +++ b/families/ii/bar/Media.qml
 @@ -135,6 +135,7 @@ Item {
@@ -70,38 +70,30 @@ index b260ed1..7c45e6b 100644
              color: "transparent"
              exclusionMode: ExclusionMode.Ignore
 diff --git a/families/ii/bar/StyledPopup.qml b/families/ii/bar/StyledPopup.qml
-index 1c72c64..e3ef14f 100644
+index 17410a96867c6ce63f607127158eaf0bc37d22c6..0daa776add3a1d6150fdcf49afb9ed5e0aae8a13 100644
 --- a/families/ii/bar/StyledPopup.qml
 +++ b/families/ii/bar/StyledPopup.qml
-@@ -15,6 +15,7 @@ LazyLoader {
-     property bool popupHovered: false
-     default property Item contentItem
+@@ -16,6 +16,7 @@ LazyLoader {
+     // What the popup shows, built with its window: a popup not open costs nothing.
+     default property Component content
      property real popupBackgroundMargin: 0
 +    readonly property var targetScreen: root.QsWindow.window?.screen
  
-     signal requestClose()
- 
-@@ -30,6 +31,7 @@ LazyLoader {
-     // but visually invisible — do not use "transparent" (alpha=0 breaks input)
-     PanelWindow {
-         id: clickOutsideBackdrop
-+        screen: root.targetScreen
-         visible: root.active && root.closeOnOutsideClick
-         color: Qt.rgba(0, 0, 0, 1/255)
-         exclusiveZone: 0
-@@ -46,6 +48,7 @@ LazyLoader {
+     active: root.hoverActivates && hoverTarget && (hoverTarget.containsMouse ?? hoverTarget.buttonHovered ?? false)
+     onActiveChanged: {
+@@ -25,6 +26,7 @@ LazyLoader {
  
      component: PanelWindow {
          id: popupWindow
 +        screen: root.targetScreen
-         color: "transparent"
- 
-         HoverHandler {
+         readonly property bool nativeBlurActive: !Appearance.regaliaEverywhere
+             && !(Appearance.zzzEverywhere && !Appearance.zzz.round)
+             && Appearance.useCompositorBlur("panels", Appearance.blurTopology.roundedRectangle)
 diff --git a/families/ii/bar/SysTrayMenu.qml b/families/ii/bar/SysTrayMenu.qml
-index 26421b5..1fe255c 100644
+index fd9302032fff3800f7fe280101c9f341a4626dcf..7af32c7ca0b8f0d3901515a473fce5b2d4f74339 100644
 --- a/families/ii/bar/SysTrayMenu.qml
 +++ b/families/ii/bar/SysTrayMenu.qml
-@@ -80,6 +80,7 @@ PopupWindow {
+@@ -89,6 +89,7 @@ PopupWindow {
      // Fullscreen transparent backdrop for Niri to detect clicks outside
      PanelWindow {
          id: clickOutsideBackdrop
@@ -110,7 +102,7 @@ index 26421b5..1fe255c 100644
          color: "transparent"
          exclusiveZone: 0
 diff --git a/families/ii/controlPanel/ControlPanel.qml b/families/ii/controlPanel/ControlPanel.qml
-index a913890..3ba386b 100644
+index 710436dd567701cfd59af496d4b5d3bc15294451..38c38cf12148399ace2132204dacad61b499d038 100644
 --- a/families/ii/controlPanel/ControlPanel.qml
 +++ b/families/ii/controlPanel/ControlPanel.qml
 @@ -43,8 +43,8 @@ Scope {
@@ -124,37 +116,37 @@ index a913890..3ba386b 100644
              if (GlobalStates.controlPanelOpen)
                  Qt.callLater(() => { root._presentedOpen = GlobalStates.controlPanelOpen })
 diff --git a/families/ii/hub.json b/families/ii/hub.json
-index 4dd7dd8..ddd704d 100644
+index fe626aae94df6afc24fe935e83c319f74c801441..5dd6fb04f362b25dc026972366be680cb9d50a6a 100644
 --- a/families/ii/hub.json
 +++ b/families/ii/hub.json
 @@ -1,7 +1,8 @@
  {
      "$schema": "../../schema/hub.schema.json",
--    "version": "2.36.2",
-+    "version": "2.36.1002",
+-    "version": "2.36.30",
++    "version": "2.36.1030",
      "changes": {
-+        "2.36.1002": ["Preserve the downstream iNiR customizations."],
-         "2.36.2": ["Floating tools (Super+G): Clock, Timer and Network join the bench, set up in Settings › Panels › Floating tools", "Text fields open their right-click menu in Material's look, inside the panel, so a sidebar no longer closes under it", "A fresh install starts with no wallpaper or backdrop dim", "The left sidebar leaves no empty gap where a card has nothing to show (weather offline, no wallpapers)"],
-         "2.36.1": ["Choosing a file, a folder or a colour opens the shell's own picker in your colours, not a white window", "The colour picker reads the screen on Niri too (no hyprpicker)"],
-         "2.36.0": ["Hub widgets show in the sidebars: a card in the left one's Widgets column, a tab in the right one (Settings, Sidebars)", "Hub: a web app you installed gets a button that turns on the sidebar's Web apps tab"],
++        "2.36.1030": ["Preserve the downstream iNiR customizations on iNiR 3.2.0."],
+     "2.36.27": ["Every option in Settings goes back to its default on its own: a mark shows beside what you changed",
+       "Dock and bar hovers are clear glass instead of black with compositor blur",
+       "Opening Settings no longer changes the recording preset or turns off terminals that are not installed",
 diff --git a/families/ii/plugin.json b/families/ii/plugin.json
-index 8e59a97..77289f8 100644
+index d32992b342f18969f368d9326219b77a4b85773b..537471020aa3174ce7d8b89d2431083ea6788c78 100644
 --- a/families/ii/plugin.json
 +++ b/families/ii/plugin.json
-@@ -37,7 +37,7 @@
+@@ -42,7 +42,7 @@
    "summary": "Material 3 Expressive panels, bars, docks and widgets in nine global styles.",
    "tagline": "Modular bars, sidebars and Material controls.",
    "icon": "dashboard",
--  "version": "2.36.2",
-+  "version": "2.36.1002",
+-  "version": "2.36.30",
++  "version": "2.36.1030",
    "provides": "modules/ii",
    "parts": {
      "critical": "critical/ShellIiCriticalPanels.qml",
 diff --git a/families/ii/settings/BackgroundConfig.qml b/families/ii/settings/BackgroundConfig.qml
-index ed17752..179d18f 100644
+index 340db07cbb32299a32789d2604d958bee852d86e..8a48b3df391b0d13dcd7d2d74e46688982f62780 100644
 --- a/families/ii/settings/BackgroundConfig.qml
 +++ b/families/ii/settings/BackgroundConfig.qml
-@@ -318,11 +318,11 @@ ContentPage {
+@@ -330,11 +330,11 @@ ContentPage {
                  spacing: Appearance.sizes.spacingSmall
  
                  property string selectedMonitor: {
@@ -169,10 +161,10 @@ index ed17752..179d18f 100644
                      if (!screens || screens.length === 0) return ""
                      return WallpaperListener.getMonitorName(screens[0]) ?? ""
 diff --git a/families/ii/settings/InterfaceConfig.qml b/families/ii/settings/InterfaceConfig.qml
-index 9aaeae2..b1d4bf6 100644
+index 283f8c57303b8dab4310a710045ace006b5017c3..74412cb7acf61aa07220b6c23faaef1bd37e231a 100644
 --- a/families/ii/settings/InterfaceConfig.qml
 +++ b/families/ii/settings/InterfaceConfig.qml
-@@ -898,7 +898,7 @@ ContentPage {
+@@ -953,7 +953,7 @@ ContentPage {
                      visible: Config.options?.material?.sidebar?.widgets?.launch ?? true
  
                      property var shortcuts: Config.options?.material?.sidebar?.widgets?.quickLaunch ?? [
@@ -182,10 +174,10 @@ index 9aaeae2..b1d4bf6 100644
                          { icon: "web", name: "Browser", cmd: "firefox" },
                          { icon: "code", name: "Code", cmd: "code" }
 diff --git a/families/ii/settings/QuickConfig.qml b/families/ii/settings/QuickConfig.qml
-index b9cfe89..7d0950a 100644
+index 925e51318aa68f47c6267b183263f17892f8b8fe..e7770131a94417c0f829137643fb264293ba0f12 100644
 --- a/families/ii/settings/QuickConfig.qml
 +++ b/families/ii/settings/QuickConfig.qml
-@@ -678,11 +678,11 @@ ContentPage {
+@@ -682,11 +682,11 @@ ContentPage {
                  spacing: Appearance.sizes.spacingSmall
  
                  property string selectedMonitor: {
@@ -200,7 +192,7 @@ index b9cfe89..7d0950a 100644
                      if (!screens || screens.length === 0) return ""
                      return WallpaperListener.getMonitorName(screens[0]) ?? ""
 diff --git a/families/ii/settings/QuickWallpaperItem.qml b/families/ii/settings/QuickWallpaperItem.qml
-index bcef305..4fa6745 100644
+index bcef305c7f008e3f89f070e420b62c68c1f58127..4fa6745aa9f8f2317838cbe2c37e35e14977f7e9 100644
 --- a/families/ii/settings/QuickWallpaperItem.qml
 +++ b/families/ii/settings/QuickWallpaperItem.qml
 @@ -109,6 +109,31 @@ MouseArea {
@@ -236,10 +228,10 @@ index bcef305..4fa6745 100644
              MaterialSymbol {
                  anchors.top: parent.top
 diff --git a/families/ii/settings/ServicesConfig.qml b/families/ii/settings/ServicesConfig.qml
-index 7893ec4..9a50763 100644
+index 08cbdc27e1832c141b7417445fb64113fa1faffe..7c0f3b1ca3117285d3b98b19efada9822a4fae0e 100644
 --- a/families/ii/settings/ServicesConfig.qml
 +++ b/families/ii/settings/ServicesConfig.qml
-@@ -1004,7 +1004,7 @@ ContentPage {
+@@ -1058,7 +1058,7 @@ ContentPage {
          SettingsGroup {
              StyledText {
                  Layout.fillWidth: true
@@ -249,7 +241,7 @@ index 7893ec4..9a50763 100644
                  font.pixelSize: Appearance.font.pixelSize.small
                  wrapMode: Text.WordWrap
 diff --git a/families/ii/settings/SettingsOverlay.qml b/families/ii/settings/SettingsOverlay.qml
-index e0188b8..a736b35 100644
+index 10acd14155cca101beea44e2c443f24e1496f228..6a0569dac215b997a358a86f2806e675e2a2b7f6 100644
 --- a/families/ii/settings/SettingsOverlay.qml
 +++ b/families/ii/settings/SettingsOverlay.qml
 @@ -36,6 +36,7 @@ Scope {
@@ -261,10 +253,10 @@ index e0188b8..a736b35 100644
              exclusionMode: ExclusionMode.Ignore
              WlrLayershell.namespace: "quickshell:settingsOverlay"
 diff --git a/families/ii/sidebarLeft/ToolsView.qml b/families/ii/sidebarLeft/ToolsView.qml
-index cb6c1f4..d76ea89 100644
+index 83a295fb2872585641678dd67261bf2c73fec201..515b57ac5bdc6f9acc6c19b5678da4c6ee2a9051 100644
 --- a/families/ii/sidebarLeft/ToolsView.qml
 +++ b/families/ii/sidebarLeft/ToolsView.qml
-@@ -195,7 +195,7 @@ Item {
+@@ -196,7 +196,7 @@ Item {
                      ActionTile {
                          tileIcon: "folder"
                          label: Translation.tr("Files")
@@ -274,7 +266,7 @@ index cb6c1f4..d76ea89 100644
                      ActionTile {
                          tileIcon: "settings"
 diff --git a/families/ii/sidebarLeft/widgets/MediaPlayerWidget.qml b/families/ii/sidebarLeft/widgets/MediaPlayerWidget.qml
-index dc17355..94b9ccf 100644
+index dc17355be38d82f7396804052bb0a2808b35b1b1..94b9ccfad843633943cf5ac55d216ec2901e9919 100644
 --- a/families/ii/sidebarLeft/widgets/MediaPlayerWidget.qml
 +++ b/families/ii/sidebarLeft/widgets/MediaPlayerWidget.qml
 @@ -362,6 +362,41 @@ Item {
@@ -408,7 +400,7 @@ index dc17355..94b9ccf 100644
  
                      StyledText {
 diff --git a/families/ii/sidebarLeft/widgets/QuickLaunch.qml b/families/ii/sidebarLeft/widgets/QuickLaunch.qml
-index c7b74f8..d1504ca 100644
+index c7b74f8eb97dab362a74c09ea7d7945946ac206f..d1504caabfbdec5cc2b4053e6579e23df3a53c81 100644
 --- a/families/ii/sidebarLeft/widgets/QuickLaunch.qml
 +++ b/families/ii/sidebarLeft/widgets/QuickLaunch.qml
 @@ -13,7 +13,7 @@ Item {
@@ -421,7 +413,7 @@ index c7b74f8..d1504ca 100644
          { icon: "web", name: "Browser", cmd: "firefox" },
          { icon: "code", name: "Code", cmd: "code" }
 diff --git a/families/ii/sidebarLeft/widgets/WeekStrip.qml b/families/ii/sidebarLeft/widgets/WeekStrip.qml
-index 93193fc..8488e05 100644
+index 93193fc1195d16c429e62cbba1d840f632f96862..8488e052ea0aeb16a6474e467b637f280ad1abcc 100644
 --- a/families/ii/sidebarLeft/widgets/WeekStrip.qml
 +++ b/families/ii/sidebarLeft/widgets/WeekStrip.qml
 @@ -40,14 +40,23 @@ Item {
@@ -508,7 +500,7 @@ index 93193fc..8488e05 100644
                  }
              }
 diff --git a/families/ii/sidebarRight/calendar/CalendarDayButton.qml b/families/ii/sidebarRight/calendar/CalendarDayButton.qml
-index 4712665..b481797 100644
+index 4712665a5f7be5a61602c7ae970edbd22588acc9..b4817972bf9c09728bcd60dab834a725643fca61 100644
 --- a/families/ii/sidebarRight/calendar/CalendarDayButton.qml
 +++ b/families/ii/sidebarRight/calendar/CalendarDayButton.qml
 @@ -16,6 +16,14 @@ RippleButton {
@@ -654,7 +646,7 @@ index 4712665..b481797 100644
  
              Repeater {
 diff --git a/families/ii/sidebarRight/calendar/CalendarDayDetail.qml b/families/ii/sidebarRight/calendar/CalendarDayDetail.qml
-index 24c8f2b..edec4ba 100644
+index 24c8f2bb18d1d89ef26bb206638d799384698f6d..edec4ba135fd13140f41e92bccd768381b3d7966 100644
 --- a/families/ii/sidebarRight/calendar/CalendarDayDetail.qml
 +++ b/families/ii/sidebarRight/calendar/CalendarDayDetail.qml
 @@ -68,6 +68,13 @@ Item {
@@ -723,7 +715,7 @@ index 24c8f2b..edec4ba 100644
          Flickable {
              Layout.fillWidth: true
 diff --git a/families/ii/sidebarRight/calendar/CalendarWidget.qml b/families/ii/sidebarRight/calendar/CalendarWidget.qml
-index 856b406..a271b91 100644
+index 856b406c7c75fdda2dc42220ae5893721b20a038..a271b9105e34970d717bf58b1d3ca2c83923c1fd 100644
 --- a/families/ii/sidebarRight/calendar/CalendarWidget.qml
 +++ b/families/ii/sidebarRight/calendar/CalendarWidget.qml
 @@ -115,19 +115,26 @@ Item {
@@ -784,7 +776,7 @@ index 856b406..a271b91 100644
                                      const targetDate = root._getDateForCell(root.calendarLayout[modelData][index].day, modelData, index)
                                      if (targetDate) {
 diff --git a/families/ii/sidebarRight/quickToggles/AndroidQuickPanel.qml b/families/ii/sidebarRight/quickToggles/AndroidQuickPanel.qml
-index 3907f44..c36c883 100644
+index 3907f446038e1450442ddda651042600bc83e0c8..c36c88359e070528bc73524f5125d35f14ed1383 100644
 --- a/families/ii/sidebarRight/quickToggles/AndroidQuickPanel.qml
 +++ b/families/ii/sidebarRight/quickToggles/AndroidQuickPanel.qml
 @@ -29,7 +29,7 @@ AbstractQuickPanel {
@@ -797,7 +789,7 @@ index 3907f44..c36c883 100644
      readonly property list<var> toggles: Config.ready ? (Config.options?.material?.sidebar?.quickToggles?.android?.toggles ?? []) : []
      readonly property list<var> toggleRows: toggleRowsForList(toggles)
 diff --git a/families/ii/sidebarRight/quickToggles/ClassicQuickPanel.qml b/families/ii/sidebarRight/quickToggles/ClassicQuickPanel.qml
-index 632f744..4653977 100644
+index 632f7446bb42418be03b4c7b219b8d508cfd89b5..46539773ef444c278fc4e8e4730cea86fb80a363 100644
 --- a/families/ii/sidebarRight/quickToggles/ClassicQuickPanel.qml
 +++ b/families/ii/sidebarRight/quickToggles/ClassicQuickPanel.qml
 @@ -53,6 +53,8 @@ AbstractQuickPanel {
@@ -811,7 +803,7 @@ index 632f744..4653977 100644
  }
 diff --git a/families/ii/sidebarRight/quickToggles/androidStyle/AndroidBatteryProtectionToggle.qml b/families/ii/sidebarRight/quickToggles/androidStyle/AndroidBatteryProtectionToggle.qml
 new file mode 100644
-index 0000000..4d4f88c
+index 0000000000000000000000000000000000000000..4d4f88c3c6616a82de7191828e8e8c92ae934bc1
 --- /dev/null
 +++ b/families/ii/sidebarRight/quickToggles/androidStyle/AndroidBatteryProtectionToggle.qml
 @@ -0,0 +1,32 @@
@@ -848,7 +840,7 @@ index 0000000..4d4f88c
 +    }
 +}
 diff --git a/families/ii/sidebarRight/quickToggles/androidStyle/AndroidToggleDelegateChooser.qml b/families/ii/sidebarRight/quickToggles/androidStyle/AndroidToggleDelegateChooser.qml
-index 0bdbac2..d7fba9c 100644
+index 0bdbac2587e5f64d322d9f2de26df8e48e920e70..d7fba9cdb1288f10f5608ff9d6174390aba31cac 100644
 --- a/families/ii/sidebarRight/quickToggles/androidStyle/AndroidToggleDelegateChooser.qml
 +++ b/families/ii/sidebarRight/quickToggles/androidStyle/AndroidToggleDelegateChooser.qml
 @@ -247,6 +247,19 @@ DelegateChooser {
@@ -872,7 +864,7 @@ index 0bdbac2..d7fba9c 100644
          required property int index
          required property var modelData
 diff --git a/families/ii/sidebarRight/quickToggles/androidStyle/qmldir b/families/ii/sidebarRight/quickToggles/androidStyle/qmldir
-index d89fef1..7656543 100644
+index d89fef12dc2067a9e0a73170da1a4bdda13113f1..765654374185bf1fd0273420d4b9717e6b529cb5 100644
 --- a/families/ii/sidebarRight/quickToggles/androidStyle/qmldir
 +++ b/families/ii/sidebarRight/quickToggles/androidStyle/qmldir
 @@ -1,6 +1,7 @@
@@ -885,7 +877,7 @@ index d89fef1..7656543 100644
  AndroidColorPickerToggle 1.0 AndroidColorPickerToggle.qml
 diff --git a/families/ii/sidebarRight/quickToggles/classicStyle/BatteryProtectionToggle.qml b/families/ii/sidebarRight/quickToggles/classicStyle/BatteryProtectionToggle.qml
 new file mode 100644
-index 0000000..44be0a4
+index 0000000000000000000000000000000000000000..44be0a4cfefe3c99324bda46b9ea169e5e7138cb
 --- /dev/null
 +++ b/families/ii/sidebarRight/quickToggles/classicStyle/BatteryProtectionToggle.qml
 @@ -0,0 +1,24 @@
@@ -914,7 +906,7 @@ index 0000000..44be0a4
 +    }
 +}
 diff --git a/families/ii/sidebarRight/quickToggles/classicStyle/qmldir b/families/ii/sidebarRight/quickToggles/classicStyle/qmldir
-index 2203593..a8bd92a 100644
+index 22035934a33a934e6413c81c73b8309b5775d1c1..a8bd92a283acbe63f31fabcfd8dc0ca105bcfe33 100644
 --- a/families/ii/sidebarRight/quickToggles/classicStyle/qmldir
 +++ b/families/ii/sidebarRight/quickToggles/classicStyle/qmldir
 @@ -1,4 +1,5 @@
@@ -924,10 +916,10 @@ index 2203593..a8bd92a 100644
  CloudflareWarp 1.0 CloudflareWarp.qml
  EasyEffectsToggle 1.0 EasyEffectsToggle.qml
 diff --git a/families/ii/translations/en_US.json b/families/ii/translations/en_US.json
-index 5154f74..d0d925a 100644
+index 205110072480a9ab2bb43e75fde83e8a2dfb53f7..38de64a1101ea3a1e1ebbc811cd470c8189b99c3 100644
 --- a/families/ii/translations/en_US.json
 +++ b/families/ii/translations/en_US.json
-@@ -2052,6 +2052,7 @@
+@@ -2028,6 +2028,7 @@
    "Searching networks…": "Searching networks…",
    "Secondary accents, surfaces, borders and status colors": "Secondary accents, surfaces, borders and status colors",
    "Selected zone: %1": "Selected zone: %1",
@@ -936,10 +928,10 @@ index 5154f74..d0d925a 100644
    "She runs across the desktop, bonks widgets and rattles the bar": "She runs across the desktop, bonks widgets and rattles the bar",
    "Shell configuration changes show a typed preview and require approval. Search appears only when the selected provider supports it.": "Shell configuration changes show a typed preview and require approval. Search appears only when the selected provider supports it.",
 diff --git a/families/ii/translations/zh_CN.json b/families/ii/translations/zh_CN.json
-index bfb7f1e..d6fa57f 100644
+index eb998fd30fd7f796f52dd684f59c3703f5825af8..3e438f7df415763cdaf20cefadb34bef5bf44ec1 100644
 --- a/families/ii/translations/zh_CN.json
 +++ b/families/ii/translations/zh_CN.json
-@@ -2052,6 +2052,7 @@
+@@ -2028,6 +2028,7 @@
    "Searching networks…": "正在搜索网络…",
    "Secondary accents, surfaces, borders and status colors": "次要强调色、表面、边框和状态色",
    "Selected zone: %1": "已选区域：%1",

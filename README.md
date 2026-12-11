@@ -1,26 +1,10 @@
 <p align="center">
-  <img src="docs/shots/readme-hero.webp" alt="The iRiS desktop at work: the Island playing music over the dashboard widgets" width="100%">
+  <img src="docs/images/readme/header.webp" alt="iNiR: the iRiS desktop at work, the Island playing music over the dashboard widgets" width="100%">
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/mark-light.svg">
-    <img src="docs/images/readme/mark-dark.svg" alt="" width="56">
-  </picture>
-</p>
-
-<h1 align="center">iNiR</h1>
-
-<p align="center">
-  A complete desktop shell for <a href="https://github.com/YaLTeR/niri">Niri</a> and <a href="https://github.com/noctalia-dev/umbriel">Umbriel</a>.<br>
+  A complete desktop shell for <a href="https://github.com/YaLTeR/niri">Niri</a>, <a href="https://github.com/noctalia-dev/umbriel">Umbriel</a>, with experimental <a href="https://hypr.land">Hyprland</a> support.<br>
   Pick a family, make it yours, keep it current with one command.
-</p>
-
-<p align="center">
-  <a href="https://github.com/snowarch/iNiR/releases/latest"><img src="https://img.shields.io/github/v/release/snowarch/iNiR?style=flat-square&label=release&color=111111" alt="Latest release"></a>
-  <a href="https://github.com/snowarch/iNiR/stargazers"><img src="https://img.shields.io/github/stars/snowarch/iNiR?style=flat-square&color=111111" alt="Stars"></a>
-  <a href="https://discord.gg/pAPTfAhZUJ"><img src="https://img.shields.io/badge/discord-join-111111?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-111111?style=flat-square" alt="GPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -44,8 +28,9 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/shots/readme-material.webp" alt="Material" width="100%"><br><sub><b>Material</b> · A bar on any edge, sidebars, overview, global styles</sub></td>
-<td width="50%" valign="top"><img src="docs/shots/readme-waffle.webp" alt="Waffle" width="100%"><br><sub><b>Waffle</b> · A Windows 11 taskbar and action center</sub></td>
+<td width="33%" valign="top"><img src="docs/shots/readme-material.webp" alt="Material" width="100%"><br><sub><b>Material</b> · A bar on any edge, sidebars, overview, global styles</sub></td>
+<td width="33%" valign="top"><img src="docs/shots/readme-waffle.webp" alt="Waffle" width="100%"><br><sub><b>Waffle</b> · A Windows 11 taskbar, Start and panels, in Fluent or Liquid glass</sub></td>
+<td width="33%" valign="top"><img src="docs/shots/readme-nihil.webp" alt="NiHiL" width="100%"><br><sub><b>NiHiL</b> · A floating glass bar on any edge and one dashboard for every page</sub></td>
 </tr>
 </table>
 
@@ -67,7 +52,7 @@ cd inir
 ./setup install
 ```
 
-Arch, Fedora, Debian, Ubuntu, Void and NixOS. The [install guide](https://inir.space/docs/install/) has what each one needs. It runs on Niri and on Umbriel: [Compositors](https://inir.space/docs/compositors/) shows how to add Umbriel.
+Arch, Fedora, Debian, Ubuntu, Void, AerynOS and NixOS. The [install guide](https://inir.space/docs/install/) has what each one needs. It runs on Niri and Umbriel; Hyprland support is experimental. [Compositors](https://inir.space/docs/compositors/) shows how to add each.
 
 ## Update
 
@@ -85,7 +70,7 @@ iNiR is a base and the parts around it, each in its own repository. Nothing comp
 | Repository | What it is | Latest |
 |---|---|---|
 | **iNiR** (this one) | The base: services, config, Settings, the welcome wizard, setup and update, the plugin host | ![](https://img.shields.io/github/v/release/snowarch/iNiR?label=&style=flat-square&color=111111) |
-| [inir-hub](https://github.com/snowarch/inir-hub) | Every plugin: the three families, components, themes, widgets, web apps | [inir.space/hub](https://inir.space/hub) |
+| [inir-hub](https://github.com/snowarch/inir-hub) | Every plugin: the four families, components, themes, widgets, web apps | [inir.space/hub](https://inir.space/hub) |
 | [qs-rs](https://github.com/snowarch/qs-rs) | The runtime: Quickshell rewritten in Rust, with its own Qt | ![](https://img.shields.io/github/v/release/snowarch/qs-rs?label=&style=flat-square&color=111111) |
 | [inir-accel](https://github.com/snowarch/inir-accel) | What the shell runs in the background, in Rust: colours, thumbnails, sensors, search | ![](https://img.shields.io/github/v/release/snowarch/inir-accel?label=&style=flat-square&color=111111) |
 | [inir-cli](https://github.com/snowarch/inir-cli) | The `inir` command: IPC, doctor, update, `inir hub` | ![](https://img.shields.io/github/v/release/snowarch/inir-cli?label=&style=flat-square&color=111111) |
@@ -101,7 +86,7 @@ iNiR is a base and the parts around it, each in its own repository. Nothing comp
 - [end-4](https://github.com/end-4/dots-hyprland): illogical-impulse, the Hyprland dots iNiR started from
 - [Quickshell](https://quickshell.outfoxxed.me/) by outfoxxed: the framework, and the API qs-rs keeps
 - [Niri](https://github.com/YaLTeR/niri) by YaLTeR: the compositor
-- [Umbriel](https://github.com/noctalia-dev/umbriel) by the Noctalia team: the other compositor iNiR runs on
+- [Umbriel](https://github.com/noctalia-dev/umbriel) by the Noctalia team and [Hyprland](https://hypr.land): the other compositors iNiR runs on
 - [Gakuseei](https://github.com/Gakuseei): [Ricelin](https://github.com/Gakuseei/Ricelin), where the pill bar and the washi and flame look come from
 - [pctrade/end4-pC](https://github.com/pctrade/end4-pC): a fork with ideas worth taking
 - Everyone who [contributes](https://github.com/snowarch/iNiR/graphs/contributors) and tests on Discord

@@ -25,6 +25,16 @@ Singleton {
     readonly property bool hasManualCity: configCity.length > 0
 
     property var location: ({ valid: false, lat: 0, lon: 0, name: "", countryCode: "" })
+    onLocationChanged: {
+        if (!root.location.valid) return
+        const previous = root._primaryLocation
+        if (!previous || previous.lat !== root.location.lat || previous.lon !== root.location.lon
+                || (root.location.lat === 0 && root.location.lon === 0 && previous.name !== root.location.name)) {
+            root._primaryFailCount = 0
+            root._primaryFailUntil = 0
+        }
+        root._primaryLocation = root.location
+    }
 
     // ISO 3166-1 alpha-2, lowercase, "" when the location never resolved.
     // Lets consumers make region-aware choices without geocoding again.
@@ -493,9 +503,9 @@ Singleton {
 
     // Resolve location: manual coords > manual city > GPS > IP auto-detect
     function resolveLocation(): void {
-        if (!Network.online) return;
+        if (!Network.online || root._forceRefreshPending) return;
         if (gpsLocator.running || ipLocator.running || fallbackLocator.running
-                || forwardGeocoder.running || reverseGeocoder.running || fetcher.running) {
+                || forwardGeocoder.running || reverseGeocoder.running || fetcher.running || openMeteoFetcher.running) {
             return;
         }
 
@@ -548,9 +558,10 @@ Singleton {
 
     // Step 2: Fetch weather from Open-Meteo using resolved coordinates.
     function fetchWeather(): void {
-        if (!root.location.valid || openMeteoFetcher.running || fetcher.running) return;
+        if (!root.location.valid || root._forceRefreshPending || openMeteoFetcher.running || fetcher.running) return;
 
-        if (root.location.lat === 0 && root.location.lon === 0)
+        if ((root.location.lat === 0 && root.location.lon === 0)
+                || (root._primaryFailCount >= 3 && Date.now() < root._primaryFailUntil))
             root.fetchWttrWeather();
         else
             root.fetchOpenMeteoWeather();
@@ -561,6 +572,7 @@ Singleton {
         const query = root.location.lat !== 0 || root.location.lon !== 0
             ? root.location.lat + "," + root.location.lon
             : encodeURIComponent(root.location.name.split(",")[0].trim());
+        // The place name comes from the web: curl gets the URL as an argument, no shell.
         fetcher.command = ["curl", "-fsS", "--max-time", "15", "https://wttr.in/" + query + "?format=j1"];
         fetcher.running = true;
     }
@@ -632,6 +644,8 @@ Singleton {
         root.location = { valid: false, lat: 0, lon: 0, name: "" };
         root._retryCount = 0;
         root._emptyResponseCount = 0;
+        root._primaryFailCount = 0;
+        root._primaryFailUntil = 0;
         root._markAqiUnavailable();
         if (root.hasRunningRequests()) {
             root._forceRefreshPending = true;
@@ -644,6 +658,9 @@ Singleton {
     // Retry timer for when network isn't ready at startup
     property int _retryCount: 0
     property int _emptyResponseCount: 0
+    property int _primaryFailCount: 0
+    property double _primaryFailUntil: 0
+    property var _primaryLocation: null
     property bool _forceRefreshPending: false
     Timer {
         id: retryTimer
@@ -651,7 +668,7 @@ Singleton {
         interval: Math.min(5000 * Math.pow(2, root._retryCount), 80000)
         repeat: false
         onTriggered: {
-            if (root._retryCount < 5 && Network.online) {
+            if (root._retryCount < 5 && Network.online && !root._forceRefreshPending) {
                 root._retryCount++;
                 console.info("[Weather] Retry attempt", root._retryCount);
                 if (!root.location.valid) {
@@ -690,8 +707,7 @@ Singleton {
             root._lastCity = root.configCity;
             root._lastLat = root.configLat;
             root._lastLon = root.configLon;
-            root.location = { valid: false, lat: 0, lon: 0, name: "" };
-            root.resolveLocation();
+            root.forceRefresh();
         }
     }
 
@@ -1067,27 +1083,48 @@ Singleton {
 
     Process {
         id: openMeteoFetcher
+        property bool _handled: false
+        onRunningChanged: if (running) _handled = false
+        function fail(): void {
+            if (openMeteoFetcher._handled) return
+            openMeteoFetcher._handled = true
+            if (root._forceRefreshPending) return
+            root._primaryFailCount++
+            root._primaryFailUntil = Date.now() + 30 * 60 * 1000
+            root.fetchWttrWeather()
+        }
         command: ["curl", "-s", "--max-time", "15", ""]
         stdout: StdioCollector {
             onStreamFinished: {
+                if (openMeteoFetcher._handled) return
+                if (root._forceRefreshPending) {
+                    openMeteoFetcher._handled = true
+                    return
+                }
                 const payload = text.trim()
                 if (payload.length === 0) {
-                    root.fetchWttrWeather()
+                    openMeteoFetcher.fail()
                     return
                 }
                 try {
                     const data = JSON.parse(payload)
                     if (!data?.current) {
-                        root.fetchWttrWeather()
+                        openMeteoFetcher.fail()
                         return
                     }
                     root.refineOpenMeteoData(data)
                     root._emptyResponseCount = 0
+                    root._primaryFailCount = 0
+                    root._primaryFailUntil = 0
+                    openMeteoFetcher._handled = true
                 } catch (e) {
                     console.warn("[Weather] Open-Meteo parse error:", e.message)
-                    root.fetchWttrWeather()
+                    openMeteoFetcher.fail()
                 }
             }
+        }
+        onExited: (code) => {
+            if (code !== 0) openMeteoFetcher.fail()
         }
     }
 

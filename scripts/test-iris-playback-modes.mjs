@@ -37,6 +37,13 @@ for (const path of ['widgets/IrisNowPlayingFace.qml', 'control/IrisControlGrid.q
             for (const [live, editing] of [[true, false], [false, false], [true, true]]) {
                 assert.equal(vm.runInNewContext(enabled, { supported: true, transport: { live }, root: { editing } }), live && !editing);
             }
+        } else {
+            const foreground = button.match(/foreground: (.+)/)?.[1];
+            for (const overMedia of [false, true]) {
+                assert.equal(vm.runInNewContext(foreground, {
+                    root: { ink: '#222222' }, transport: { overMedia }, IrisStyle: { onMedia: '#ffffff' }
+                }), overMedia ? '#ffffff' : '#222222', `${path}: modes use the transport ink`);
+            }
         }
     }
 }

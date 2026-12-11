@@ -1,5 +1,5 @@
 diff --git a/families/iris/bar/island/IslandDesktopPage.qml b/families/iris/bar/island/IslandDesktopPage.qml
-index 318eaf5..02912fe 100644
+index f4fb2c812aa6312f27238a6d69b72ace3e23ca81..c5dd1aa96dd969534545a3ddae0b52c32daf3d1a 100644
 --- a/families/iris/bar/island/IslandDesktopPage.qml
 +++ b/families/iris/bar/island/IslandDesktopPage.qml
 @@ -274,7 +274,6 @@ ColumnLayout {
@@ -12,7 +12,7 @@ index 318eaf5..02912fe 100644
                  IrisHeaderScrim {
 diff --git a/families/iris/components/IrisPlaybackModeButton.qml b/families/iris/components/IrisPlaybackModeButton.qml
 new file mode 100644
-index 0000000..8d1c82e
+index 0000000000000000000000000000000000000000..8d1c82efdf50e986f115c1f97980065f01a7a153
 --- /dev/null
 +++ b/families/iris/components/IrisPlaybackModeButton.qml
 @@ -0,0 +1,57 @@
@@ -74,7 +74,7 @@ index 0000000..8d1c82e
 +    }
 +}
 diff --git a/families/iris/components/qmldir b/families/iris/components/qmldir
-index fe35509..0b3d4f7 100644
+index fe35509974b2cd696a85116244552e5731f7d854..0b3d4f7ac80e7bb7aa73d0c9744a927b0bbc9bf9 100644
 --- a/families/iris/components/qmldir
 +++ b/families/iris/components/qmldir
 @@ -4,6 +4,7 @@ IrisSurface 1.0 IrisSurface.qml
@@ -86,10 +86,10 @@ index fe35509..0b3d4f7 100644
  IrisSlider 1.0 IrisSlider.qml
  IrisField 1.0 IrisField.qml
 diff --git a/families/iris/control/IrisControlGrid.qml b/families/iris/control/IrisControlGrid.qml
-index 3bbfab5..a6d465c 100644
+index 97dc301855c0ca77d5e45ababcbf2a637d83dec0..34c0d51cf4682126cd8dd1c370367c2c2a6e6585 100644
 --- a/families/iris/control/IrisControlGrid.qml
 +++ b/families/iris/control/IrisControlGrid.qml
-@@ -933,7 +933,7 @@ Item {
+@@ -934,7 +934,7 @@ Item {
                  }
                  Transport {
                      visible: nowPlaying.strip
@@ -98,7 +98,7 @@ index 3bbfab5..a6d465c 100644
                      player: media
                      live: true
                  }
-@@ -953,6 +953,17 @@ Item {
+@@ -954,6 +954,17 @@ Item {
          property var player: null
          property bool live: false
          spacing: 0
@@ -116,7 +116,7 @@ index 3bbfab5..a6d465c 100644
          Repeater {
              model: [
                  { glyph: "fast_rewind", action: "previous" },
-@@ -979,5 +990,16 @@ Item {
+@@ -980,5 +991,16 @@ Item {
                  }
              }
          }
@@ -134,38 +134,37 @@ index 3bbfab5..a6d465c 100644
      }
  }
 diff --git a/families/iris/hub.json b/families/iris/hub.json
-index a4d0d64..bef3124 100644
+index fbef5ba9ab7be4ef99604642aaf8d052167763a6..22a13348acbe23854cda6e00cd0405873fdfa3ad 100644
 --- a/families/iris/hub.json
 +++ b/families/iris/hub.json
-@@ -1,7 +1,9 @@
+@@ -1,7 +1,8 @@
  {
-     "$schema": "../../schema/hub.schema.json",
--    "version": "2.33.87",
-+    "version": "2.33.1088",
-     "changes": {
-+        "2.33.1088": ["Load the Island desktop banner without blocking the shell."],
-+        "2.33.1087": ["Preserve the downstream iNiR customizations."],
-       "2.33.87": ["Bubbles hide like the Island and the Dock: Settings › Bubbles › Visibility, with the same three options (#10)", "With more than one screen, the widget gallery chooses where a widget goes: one screen or every screen (#9)"],
-       "2.33.86": ["Floating tools (Super+G): Clock, Timer and Network join the bench, set up in iRiS Settings › Gaming & Fullscreen › Floating tools", "Island timers: right click stops one (with Undo), middle click pauses it; the open Island has pause and stop, and the time reads whole", "The dock slides its icons into place when an app opens or closes, without a flicker", "Text fields open their right-click menu in iRiS's look, inside the panel, so a sidebar no longer closes under it", "Window previews in Orbit and the Overview stay live when focus moves", "A fresh install starts with no wallpaper or backdrop dim"],
-       "2.33.85": ["Choosing a file, a folder or a picture opens the shell's own picker in your colours, not a white window"],
+   "$schema": "../../schema/hub.schema.json",
+-  "version": "2.33.162",
++  "version": "2.33.1162",
+   "changes": {
++    "2.33.1162": ["Preserve the downstream iNiR customizations on iNiR 3.2.0, including asynchronous Island wallpaper loading."],
+     "2.33.162": [
+       "The bar arranges in place: tap a piece to add it or take it away, carry it along the bar to move it",
+       "A network traffic piece shows upload and download rates on the bar",
 diff --git a/families/iris/plugin.json b/families/iris/plugin.json
-index bec62c1..efba163 100644
+index 6fdd251b826d7d829efe615febe4384974db9610..7db4466a72653ae63d6b467de36f6e510a1dc1ac 100644
 --- a/families/iris/plugin.json
 +++ b/families/iris/plugin.json
 @@ -5,7 +5,7 @@
    "summary": "One living body: the Island, the chassis and Apple-grade motion.",
    "tagline": "Island, pieces and a Dock on any edge.",
    "icon": "visibility",
--  "version": "2.33.87",
-+  "version": "2.33.1088",
+-  "version": "2.33.162",
++  "version": "2.33.1162",
    "provides": "modules/iris",
    "wears": ["iris.appearance.design"],
    "parts": {
 diff --git a/families/iris/sidebar/IrisSidebarSection.qml b/families/iris/sidebar/IrisSidebarSection.qml
-index c256a23..525cd87 100644
+index 7d52e4f4b083f828fc4ce68fb06f70271b2790a5..a6bc3e3dcd7ec7b386172d392507fcf3e0ae53cc 100644
 --- a/families/iris/sidebar/IrisSidebarSection.qml
 +++ b/families/iris/sidebar/IrisSidebarSection.qml
-@@ -661,6 +661,7 @@ Loader {
+@@ -666,6 +666,7 @@ Loader {
              }
              readonly property var entries: calendar.eventsOn(calendar.selectedDate)
              readonly property var todayEntries: calendar.eventsOn(DateTime.clock.date)
@@ -173,7 +172,7 @@ index c256a23..525cd87 100644
              function moveMonth(delta: int): void {
                  calendar.selectedDate = new Date(calendar.month.getFullYear(), calendar.month.getMonth() + delta, 1)
              }
-@@ -692,6 +693,7 @@ Loader {
+@@ -697,6 +698,7 @@ Loader {
                              required property int index
                              readonly property date date: new Date(weekStrip.start.getFullYear(), weekStrip.start.getMonth(), weekStrip.start.getDate() + stripDay.index)
                              readonly property bool today: stripDay.date.toDateString() === DateTime.clock.date.toDateString()
@@ -181,7 +180,7 @@ index c256a23..525cd87 100644
                              width: weekStrip.width / 7
                              spacing: 3 * root.d
                              IrisText {
-@@ -723,6 +725,15 @@ Loader {
+@@ -728,6 +730,15 @@ Loader {
                                  radius: IrisStyle.capsule(width)
                                  color: calendar.eventsOn(stripDay.date).length > 0 ? IrisStyle.secondaryAccent : "transparent"
                              }
@@ -197,7 +196,7 @@ index c256a23..525cd87 100644
                          }
                      }
                  },
-@@ -769,16 +780,18 @@ Loader {
+@@ -774,16 +785,18 @@ Loader {
                          readonly property bool chosen: day.date.toDateString() === calendar.selectedDate.toDateString()
                          readonly property bool inMonth: day.date.getMonth() === calendar.month.getMonth()
                          readonly property bool hasEvents: day.inMonth && calendar.eventsOn(day.date).length > 0
@@ -218,7 +217,7 @@ index c256a23..525cd87 100644
                              width: Math.round(30 * root.d)
                              height: width
                              radius: IrisStyle.capsule(width)
-@@ -789,6 +802,7 @@ Loader {
+@@ -794,6 +807,7 @@ Loader {
                          }
                          IrisText {
                              anchors.centerIn: parent
@@ -226,7 +225,7 @@ index c256a23..525cd87 100644
                              text: String(day.date.getDate())
                              color: day.today ? IrisStyle.onTint : day.chosen ? IrisStyle.accent : IrisStyle.text
                              opacity: day.inMonth ? 1 : 0.32
-@@ -796,6 +810,28 @@ Loader {
+@@ -801,6 +815,28 @@ Loader {
                              font.pixelSize: IrisStyle.typeLabel
                              font.weight: day.today || day.chosen ? IrisStyle.weight(Font.Bold) : IrisStyle.weight(Font.Medium)
                          }
@@ -255,7 +254,7 @@ index c256a23..525cd87 100644
                          Rectangle {
                              visible: day.hasEvents && !day.today
                              anchors.horizontalCenter: parent.horizontalCenter
-@@ -834,6 +870,14 @@ Loader {
+@@ -839,6 +875,14 @@ Loader {
                      onClicked: { calendar.composing = true; eventTitle.forceActiveFocus() }
                  }
              }
@@ -271,12 +270,12 @@ index c256a23..525cd87 100644
              // A departures board: the next thing today on a band in the accent with how long until it, then each
              // entry with its colour, its name and, today, how far off it is.
 diff --git a/families/iris/widgets/IrisCalendarFace.qml b/families/iris/widgets/IrisCalendarFace.qml
-index b7f45f0..92e6a06 100644
+index 0f56a1845a1cb8d7e72cfff818fe9029929dcb21..a528f27f2a81a8b04ac080ccb57c7188d867edea 100644
 --- a/families/iris/widgets/IrisCalendarFace.qml
 +++ b/families/iris/widgets/IrisCalendarFace.qml
 @@ -42,6 +42,7 @@ IrisWidgetFace {
-     readonly property color todayFill: root.nothing ? root.signal : IrisStyle.accentFill
-     readonly property color todayInk: root.nothing ? IrisStyle.onTintFor(root.signal) : IrisStyle.inkOnAccentFill
+     readonly property color todayFill: root.nothing ? root.signal : root.accent
+     readonly property color todayInk: root.onFill(root.todayFill)
      readonly property string monthName: IrisFaceData.capitalized(Translation.locale.standaloneMonthName(root.viewing.getMonth()))
 +    readonly property var china: CalendarCn.getDayDisplay(root.today)
  
@@ -293,7 +292,7 @@ index b7f45f0..92e6a06 100644
                  readonly property bool chosen: root.sameDay(root.picked, cell.date)
                  x: Math.round((cell.index % 7) * grid.cellW)
                  y: Math.round(grid.headH + grid.dayRowH + Math.floor(cell.index / 7) * grid.cellH)
-@@ -129,7 +134,7 @@ IrisWidgetFace {
+@@ -129,13 +134,42 @@ IrisWidgetFace {
                  height: Math.round(grid.headH + grid.dayRowH + (Math.floor(cell.index / 7) + 1) * grid.cellH) - y
                  Rectangle {
                      x: Math.round((cell.width - width) / 2)
@@ -302,9 +301,8 @@ index b7f45f0..92e6a06 100644
                      width: grid.disc
                      height: width
                      radius: IrisStyle.capsule(width)
-@@ -138,6 +143,35 @@ IrisWidgetFace {
-                     border.width: cell.chosen && !cell.modelData.isToday ? 1 : 0
-                     border.color: root.accent
+                     visible: cell.modelData.isToday || cell.chosen || (dayHover.hovered && cell.modelData.currentMonth && grid.picks)
+                     color: cell.modelData.isToday ? root.todayFill : cell.chosen ? root.fillActive : root.fillHover
                  }
 +                FaceText {
 +                    face: root
@@ -338,7 +336,7 @@ index b7f45f0..92e6a06 100644
                  HoverHandler { id: dayHover; cursorShape: grid.picks || !cell.modelData.currentMonth ? Qt.PointingHandCursor : Qt.ArrowCursor }
                  TapHandler {
                      onTapped: {
-@@ -150,7 +184,7 @@ IrisWidgetFace {
+@@ -148,7 +182,7 @@ IrisWidgetFace {
                  FaceText {
                      face: root
                      x: Math.round((cell.width - width) / 2)
@@ -347,7 +345,7 @@ index b7f45f0..92e6a06 100644
                      visible: cell.modelData.currentMonth || root.adjacent
                      text: cell.modelData.day
                      color: cell.modelData.isToday ? root.todayInk
-@@ -372,6 +406,16 @@ IrisWidgetFace {
+@@ -370,6 +404,16 @@ IrisWidgetFace {
                  tone: root.picked ? root.inkSecondary : root.ink
                  TapHandler { enabled: root.picked !== null || root.browsing; onTapped: root.turn(0) }
              }
@@ -365,17 +363,17 @@ index b7f45f0..92e6a06 100644
              // what the day holds reads right under it, not at the far edge
              EventLine {
 diff --git a/families/iris/widgets/IrisNowPlayingFace.qml b/families/iris/widgets/IrisNowPlayingFace.qml
-index 19c5aed..919f60e 100644
+index 02873f3bf6bce2d16683c6a57013371f40b79ada..37325d4140fee69a7170b071257b82badb388ea9 100644
 --- a/families/iris/widgets/IrisNowPlayingFace.qml
 +++ b/families/iris/widgets/IrisNowPlayingFace.qml
-@@ -71,6 +71,16 @@ IrisWidgetFace {
+@@ -92,6 +92,16 @@ IrisWidgetFace {
          property real disc: root.dp(34)
          property bool overMedia: false
          spacing: root.dp(6)
 +        IrisPlaybackModeButton {
 +            player: root.player
 +            mode: "shuffle"
-+            foreground: root.ink
++            foreground: transport.overMedia ? IrisStyle.onMedia : root.ink
 +            implicitWidth: Math.round(transport.disc * 0.7)
 +            implicitHeight: transport.disc
 +            transportIconSize: root.px(17)
@@ -385,14 +383,14 @@ index 19c5aed..919f60e 100644
          FaceAction {
              face: root
              implicitWidth: transport.disc
-@@ -102,6 +112,16 @@ IrisWidgetFace {
+@@ -123,6 +133,16 @@ IrisWidgetFace {
              opacity: enabled ? 1 : 0.4
              onActivated: media.next()
          }
 +        IrisPlaybackModeButton {
 +            player: root.player
 +            mode: "repeat"
-+            foreground: root.ink
++            foreground: transport.overMedia ? IrisStyle.onMedia : root.ink
 +            implicitWidth: Math.round(transport.disc * 0.7)
 +            implicitHeight: transport.disc
 +            transportIconSize: root.px(17)

@@ -73,6 +73,7 @@ loadMethods(layoutSource, [
 const context = vm.createContext({
     root: { screen: { name: 'DP-1' }, QsWindow: { window: { screen: { name: 'DP-1' } } } },
     ShellLayoutController, Qt: { LeftButton: 1, RightButton: 2 }, event: { button: 1 },
+    ShellEditSession: { active: false },
     rightCenterGroup: { _tapSeq: 0 }, _tapSeqTimer: { restart() {} }, _fxResetTimer: { restart() {} }
 });
 const cases = [
@@ -102,14 +103,23 @@ for (const swapped of [false, true]) {
     }
 }
 
-Config.options.material.sidebar.shellLayout.feature.slot = 'left';
-Config.options.material.sidebar.shellLayout.system.slot = 'right';
 const button = barSource.slice(barSource.indexOf('id: rightSidebarButton\n'));
 const toggled = button.match(/toggled: ([\s\S]+?)\n\s*property color colText/)?.[1];
 assert.ok(toggled, 'Missing right button toggled binding');
-GlobalStates.sidebarRightOpen = true;
-GlobalStates.sidebarRightTargetOutput = 'DP-2';
-assert.equal(vm.runInContext(toggled, context), false, 'Main button is idle when the sidebar is on the other screen');
-GlobalStates.sidebarRightTargetOutput = 'DP-1';
-assert.equal(vm.runInContext(toggled, context), true, 'Main button is selected when its sidebar is open');
-console.log('PASS right button: screen-local selected state');
+for (const swapped of [false, true]) {
+    Config.options.material.sidebar.shellLayout.feature.slot = swapped ? 'right' : 'left';
+    Config.options.material.sidebar.shellLayout.system.slot = swapped ? 'left' : 'right';
+    const edge = swapped ? 'Left' : 'Right';
+    GlobalStates.sidebarLeftOpen = false;
+    GlobalStates.sidebarRightOpen = false;
+    GlobalStates[`sidebar${edge}Open`] = true;
+    GlobalStates[`sidebar${edge}TargetOutput`] = 'DP-2';
+    assert.equal(vm.runInContext(toggled, context), false, 'Button is idle when its sidebar is on the other screen');
+    GlobalStates[`sidebar${edge}TargetOutput`] = 'DP-1';
+    assert.equal(vm.runInContext(toggled, context), true, 'Button is selected when its sidebar is open');
+    GlobalStates[`sidebar${edge}Open`] = false;
+    GlobalStates[`sidebar${swapped ? 'Right' : 'Left'}Open`] = true;
+    GlobalStates[`sidebar${swapped ? 'Right' : 'Left'}TargetOutput`] = 'DP-1';
+    assert.equal(vm.runInContext(toggled, context), false, 'The opposite sidebar does not select the button');
+    console.log(`PASS right button: screen-local selected state${swapped ? ' with swapped sidebars' : ''}`);
+}

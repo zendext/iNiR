@@ -13,7 +13,6 @@ import QtMultimedia
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Hyprland
 
 import qs.modules.shared.livePins
 import qs.modules.shared.background.widgets
@@ -35,8 +34,8 @@ Scope {
     function promoteDesktopWidgetKey(instanceKey: string): var {
         const key = String(instanceKey ?? "")
         if (key.length === 0)
-            return Config.getNestedValue("background.widgets.layerOrder", []) ?? []
-        const stored = Config.getNestedValue("background.widgets.layerOrder", []) ?? []
+            return DesktopWidgetLayout.layerOrder
+        const stored = DesktopWidgetLayout.layerOrder
         const order = []
         for (let i = 0; i < stored.length; ++i) {
             const candidate = String(stored[i] ?? "")
@@ -45,7 +44,7 @@ Scope {
                 order.push(candidate)
         }
         order.push(key)
-        Config.setNestedValue("background.widgets.layerOrder", order)
+        DesktopWidgetLayout.setLayerOrder(order)
         return order
     }
 
@@ -282,8 +281,8 @@ Scope {
                 active: GlobalStates.widgetEditMode,
                 selected: GlobalStates.selectedDesktopWidget,
                 quickControls: GlobalStates.desktopWidgetQuickControls,
-                layerOrder: Config.getNestedValue("background.widgets.layerOrder", []) ?? [],
-                outputOverrides: Config.options?.background?.widgets?.outputOverrides ?? [],
+                layerOrder: DesktopWidgetLayout.layerOrder,
+                outputOverrides: DesktopWidgetLayout.records,
                 outputs: Quickshell.screens.map(screen => ({
                     name: screen?.name ?? "",
                     width: screen?.width ?? 0,
@@ -490,7 +489,7 @@ Scope {
 
         /// Reset desktop widgets to their built-in stacking order
         function resetLayerOrder(): string {
-            Config.setNestedValue("background.widgets.layerOrder", [])
+            DesktopWidgetLayout.setLayerOrder([])
             return "widget layer order reset"
         }
 
@@ -541,7 +540,7 @@ Scope {
         // wallpaper came through unblurred. Then there is no layer and the glass reads the picture itself.
         // The glyph wallpaper is what is seen whenever it is on: the glass copies it, never the picture under it.
         readonly property Item wallpaperLayer: glyphsLoader.item
-            ?? (bgRoot.externalMainWallpaperActive ? null : textureLoader.item ?? wallpaperContainer)
+            ?? (bgRoot.externalMainWallpaperActive && !bgRoot.editStaged ? null : textureLoader.item ?? wallpaperContainer)
         // Bumped whenever what the wallpaper layer shows can change (picture, parallax, Afterglow arriving): iRiS glass
         // copies the layer only after a bump instead of every frame the desktop redraws.
         property int wallpaperLayerRevision: 0
@@ -568,25 +567,6 @@ Scope {
             const now = Date.now()
             bgRoot.previewBrisk = Wallpapers.internalPreviewActive && now - bgRoot._lastWallpaperSwitch < 1200
             bgRoot._lastWallpaperSwitch = now
-            const raw = bgRoot.wallpaperPathRaw
-            if (Wallpapers.isVideoFile(raw)) {
-                bgRoot._videoPath = raw
-                bgRoot._outgoingVideo = ""
-                videoHandoff.stop()
-            } else if (bgRoot._videoPath.length > 0) {
-                bgRoot._outgoingVideo = bgRoot._videoPath
-                bgRoot._videoPath = ""
-                videoHandoff.restart()
-            }
-        }
-        // Leaving a video for a picture: the crossfader starts from nothing (the video was never its texture), so the
-        // desktop went black until the picture arrived. The video holds its frame on top until the picture has made its
-        // transition underneath, then fades out.
-        property string _videoPath: Wallpapers.isVideoFile(bgRoot.wallpaperPathRaw) ? bgRoot.wallpaperPathRaw : ""
-        property string _outgoingVideo: ""
-        Timer {
-            id: videoHandoff
-            interval: bgRoot.wallpaperTransitionMs + 450
         }
         // Browsing previews quickly: a transition finishes before the next picture may start, so the configured length
         // (800 ms) left the desktop a second behind the gallery. While the previews come fast they keep its pace.
@@ -594,34 +574,25 @@ Scope {
         property bool previewBrisk: false
         readonly property int wallpaperTransitionMs: {
             const base = Config.options?.background?.transition?.duration ?? 800
-            return bgRoot.previewBrisk && Wallpapers.internalPreviewActive ? Math.min(base, 340) : base
+            return bgRoot.editStaged && Wallpapers.internalPreviewActive ? Math.min(base, 260)
+                : bgRoot.previewBrisk && Wallpapers.internalPreviewActive ? Math.min(base, 340) : base
         }
 
-        // Hide when fullscreen
-        property list<HyprlandWorkspace> workspacesForMonitor: CompositorService.isHyprland ? Hyprland.workspaces.values.filter(workspace => workspace.monitor && workspace.monitor.name == monitor.name) : []
-        property var activeWorkspaceWithFullscreen: workspacesForMonitor.filter(workspace => ((workspace.toplevels.values.filter(window => window.wayland?.fullscreen)[0] != undefined) && workspace.active))[0]
-        property bool hasFullscreenWindow: {
-            if (CompositorService.isHyprland) {
-                return activeWorkspaceWithFullscreen != undefined
-            }
-            if (CompositorService.isNiri) {
-                return GameMode.hasFullscreenOnOutput(modelData?.name ?? "")
-            }
-            return false
-        }
-        visible: GlobalStates.screenLocked
-            || !hasFullscreenWindow
-            || !(Config.options?.background?.hideWhenFullscreen ?? false)
+        // Under a fullscreen window the desktop keeps its last frame and draws nothing (GameMode.desktopRestsOn). It is
+        // never unmapped for it: mapped again as the window left, its blur and its widgets came in after the wallpaper.
+        readonly property bool covered: GameMode.desktopRestsOn(modelData?.name ?? "")
+        updatesEnabled: GlobalStates.screenLocked || !bgRoot.covered
+            || !(bgRoot.deskOptions.hideWhenFullscreen ?? Config.options?.background?.hideWhenFullscreen ?? false)
 
-        // Workspaces
-        property HyprlandMonitor monitor: CompositorService.isHyprland ? Hyprland.monitorFor(modelData) : null
-        property list<var> relevantWindows: CompositorService.isHyprland ? HyprlandData.windowList.filter(win => win.monitor == monitor?.id && win.workspace.id >= 0).sort((a, b) => a.workspace.id - b.workspace.id) : []
-        property int firstWorkspaceId: relevantWindows[0]?.workspace.id || 1
-        property int lastWorkspaceId: relevantWindows[relevantWindows.length - 1]?.workspace.id || 10
+        readonly property int firstWorkspaceId: 1
+        readonly property int lastWorkspaceId: 10
         readonly property string screenName: screen?.name ?? ""
         readonly property var backgroundOptions: Config.options?.background ?? {}
-        readonly property var parallaxOptions: backgroundOptions.parallax ?? {}
-        readonly property var effectsOptions: backgroundOptions.effects ?? {}
+        readonly property var ownOptions: backgroundScope.family.length > 0 && Plugins.active === backgroundScope.family
+            ? Wallpapers.activeOwnBackground : null
+        readonly property var deskOptions: bgRoot.ownOptions ?? bgRoot.backgroundOptions
+        readonly property var parallaxOptions: bgRoot.deskOptions.parallax ?? backgroundOptions.parallax ?? {}
+        readonly property var effectsOptions: bgRoot.deskOptions.effects ?? backgroundOptions.effects ?? {}
         readonly property bool webWallpaperActive: WebWallpaper.active
         readonly property var workSafetyOptions: Config.options?.workSafety ?? {}
         readonly property var workSafetyEnableOptions: workSafetyOptions.enable ?? {}
@@ -673,7 +644,7 @@ Scope {
                 x: Math.max(Number(work.left ?? 0), Math.min(maxX, x - size / 2)),
                 y: Math.max(Number(work.top ?? 0), Math.min(maxY, y - size / 2))
             })
-            imageChoice.showNotice(paths.length > 1
+            bgRoot._imageChoice().showNotice(paths.length > 1
                 ? Translation.tr("Decorative image uses the first dropped image.")
                 : Translation.tr("Decorative image added."), x, y)
         }
@@ -689,7 +660,13 @@ Scope {
             imageConversionRouteTimer.restart()
         }
 
+        function _imageChoice(): var {
+            imageChoiceLoader.active = true
+            return imageChoiceLoader.item
+        }
+
         function _handleImageChoice(action): void {
+            const imageChoice = bgRoot._imageChoice()
             const paths = imageChoice.imagePaths.slice()
             const resultPaths = imageChoice.resultPaths.slice()
             const x = imageChoice.requestedX
@@ -721,7 +698,7 @@ Scope {
                     bgRoot._imageConversionRouteAttempts = 0
                     imageConversionRouteTimer.stop()
                     if (placement)
-                        imageChoice.showNotice(Translation.tr("Could not open the image converter."), placement.x, placement.y)
+                        bgRoot._imageChoice().showNotice(Translation.tr("Could not open the image converter."), placement.x, placement.y)
                     return
                 }
                 const paths = bgRoot._pendingImageConversion
@@ -747,7 +724,7 @@ Scope {
                     return
                 const placement = bgRoot._conversionPlacement
                 bgRoot._conversionPlacement = null
-                imageChoice.showResults(paths, placement.x, placement.y)
+                bgRoot._imageChoice().showResults(paths, placement.x, placement.y)
             }
         }
 
@@ -793,14 +770,7 @@ Scope {
         // When disabled, use direct config path to preserve QML reactive bindings
         // that Aurora glass/blur depends on.
         readonly property bool _multiMonEnabled: WallpaperListener.multiMonitorEnabled
-        readonly property string monitorName: {
-            if (CompositorService.isNiri) {
-                return modelData.name ?? ""
-            } else if (CompositorService.isHyprland && bgRoot.monitor) {
-                return bgRoot.monitor.name ?? ""
-            }
-            return modelData.name ?? ""
-        }
+        readonly property string monitorName: modelData.name ?? ""
         readonly property var wallpaperData: _multiMonEnabled
             ? (WallpaperListener.effectivePerMonitor[monitorName] ?? { path: "" })
             : ({ path: "" })
@@ -815,17 +785,18 @@ Scope {
         readonly property string wallpaperPathRaw: {
             const configuredPath = (_multiMonEnabled && wallpaperData.path)
                 ? wallpaperData.path
+                : bgRoot.ownOptions ? Wallpapers.currentFamilyWallpaperPath(backgroundScope.family, monitorName)
                 : (bgRoot.backgroundOptions.wallpaperPath ?? "")
             // Supplies the preview path only. awww eligibility is untouched, so
             // whichever engine already owns this wallpaper keeps owning it.
             return Wallpapers.internalPreviewFor(monitorName, configuredPath)
         }
-        readonly property bool enableAnimation: bgRoot.backgroundOptions.enableAnimation ?? true
+        readonly property bool enableAnimation: bgRoot.deskOptions.enableAnimation ?? bgRoot.backgroundOptions.enableAnimation ?? true
         // True while a family that wears this background is actually painting the screen. The family
         // LazyLoader can retain the inactive tree, so every heavy source in here
         // has to ask, not assume.
         readonly property bool _familyOwnsScreen: Plugins.flag(Plugins.active, "sharedDesktop")
-        property bool wallpaperIsVideo: wallpaperPathRaw.endsWith(".mp4") || wallpaperPathRaw.endsWith(".webm") || wallpaperPathRaw.endsWith(".mkv") || wallpaperPathRaw.endsWith(".avi") || wallpaperPathRaw.endsWith(".mov")
+        property bool wallpaperIsVideo: Wallpapers.isVideoFile(wallpaperPathRaw)
         property bool wallpaperIsGif: wallpaperPathRaw.toLowerCase().endsWith(".gif")
         property string wallpaperPath: bgRoot.wallpaperPathRaw
         property bool wallpaperSafetyTriggered: {
@@ -859,12 +830,13 @@ Scope {
         readonly property bool externalMainWallpaperEligible: !wallpaperSafetyTriggered
             && !bgRoot.webWallpaperActive
             && !bgRoot.textureWallpaperActive
-            && !((bgRoot.backgroundOptions.backdrop?.enable ?? false) && (bgRoot.backgroundOptions.backdrop?.hideWallpaper ?? false))
+            && !((bgRoot.deskOptions.backdrop?.enable ?? false) && (bgRoot.deskOptions.backdrop?.hideWallpaper ?? false))
             && AwwwBackend.supportsVisibleMainWallpaper(
                 bgRoot.wallpaperPathRaw,
                 bgRoot.fillMode,
                 bgRoot.dynamicParallaxRequested,
-                bgRoot.effectsOptions.enableAnimatedBlur ?? false
+                bgRoot.effectsOptions.enableAnimatedBlur ?? false,
+                bgRoot.monitorName
             )
         readonly property bool effectiveHasPan: bgRoot.hasPan
             && (!bgRoot.externalMainWallpaperEligible || bgRoot._panReadyWallpaperPath === bgRoot.wallpaperPath)
@@ -927,11 +899,10 @@ Scope {
         readonly property bool verticalParallax: bgRoot.parallaxAxis === "vertical"
         
         // Backdrop mode
-        readonly property bool backdropActive: (bgRoot.backgroundOptions.backdrop?.enable ?? false) && (bgRoot.backgroundOptions.backdrop?.hideWallpaper ?? false)
+        readonly property bool backdropActive: (bgRoot.deskOptions.backdrop?.enable ?? false) && (bgRoot.deskOptions.backdrop?.hideWallpaper ?? false)
 
         readonly property bool internalShaderTransitionRequested:
             (Config.options?.background?.transition?.enable ?? true)
-            && Appearance.animationsEnabled
             && !bgRoot.webWallpaperActive
             && AwwwBackend.isInternalShaderTransitionType(
                 Config.options?.background?.transition?.type ?? "crossfade")
@@ -1086,11 +1057,7 @@ Scope {
                     if (!currentWs) return false;
                     return NiriService.windows.some(w => w.workspace_id === currentWs.id);
                 }
-                if (CompositorService.isHyprland && monitor && monitor.activeWorkspace) {
-                    const wsId = monitor.activeWorkspace.id;
-                    return relevantWindows.some(w => w.workspace.id === wsId);
-                }
-                return relevantWindows.length > 0;
+                return false;
             } catch (e) { return false; }
         }
 
@@ -1162,6 +1129,185 @@ Scope {
         // Keep background behind the lock surface. Moving this to Overlay can capture input.
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.namespace: "quickshell:background"
+        // On Rin, render the desktop wallpaper (static, shader transitions, GIF, or live video) in a
+        // dedicated Background-layer window underneath this Bottom-layer widget surface whenever awww
+        // is not already drawing it. That guarantees Rin's GPU Glass/Liquid Glass blurs and refracts
+        // the real wallpaper behind every desktop widget AND Rin's Workspaces overview clones it live.
+        readonly property bool rinBackgroundLayerActive: CompositorService.isRin
+            && !bgRoot.externalMainWallpaperActive
+            && !bgRoot.webWallpaperActive
+            && !bgRoot.backdropActive
+            && !bgRoot.wallpaperSafetyTriggered
+            && bgRoot._familyOwnsScreen
+            && !glyphsLoader.active
+            && !textureLoader.active
+        readonly property bool rinLiveVideoLayer: bgRoot.rinBackgroundLayerActive && bgRoot.wallpaperIsVideo
+        readonly property bool compositorWidgetGlass: CompositorService.isRin
+            && (bgRoot.externalMainWallpaperActive || bgRoot.rinBackgroundLayerActive)
+            && !GlobalStates.widgetEditMode
+        property var _widgetBlurMap: ({})
+        property var _widgetBlurList: []
+        // A face may hand its item: its pane is then mapped at each rebuild, through every transform above it (the
+        // edit card's zoom, the canvas's arrival, parallax). A rect computed by the face missed those, and the glass
+        // stayed where the widget was before a wallpaper change or an edit.
+        function setWidgetBlurRect(key: string, rect: var): void {
+            if (!key) return
+            const prev = bgRoot._widgetBlurMap[key]
+            const valid = Boolean(rect && rect.width >= 8 && rect.height >= 8)
+            if (!valid && !prev) return
+            if (valid && prev && !rect.item
+                && Math.round(prev.x) === Math.round(rect.x)
+                && Math.round(prev.y) === Math.round(rect.y)
+                && Math.round(prev.width) === Math.round(rect.width)
+                && Math.round(prev.height) === Math.round(rect.height)
+                && Math.round(prev.radius ?? 0) === Math.round(rect.radius ?? 0)) {
+                return
+            }
+            const next = Object.assign({}, bgRoot._widgetBlurMap)
+            if (!valid) delete next[key]
+            else next[key] = rect
+            bgRoot._widgetBlurMap = next
+            rinWidgetBlurTimer.restart()
+        }
+        function clearWidgetBlurRect(key: string): void {
+            if (!key || !(key in bgRoot._widgetBlurMap)) return
+            const next = Object.assign({}, bgRoot._widgetBlurMap)
+            delete next[key]
+            bgRoot._widgetBlurMap = next
+            rinWidgetBlurTimer.restart()
+        }
+        function _mapWidgetBlur(rect: var): var {
+            const item = rect.item
+            if (!item) return rect
+            const root = bgRoot.contentItem
+            if (!root || !item.visible || !(item.width >= 8) || !(item.height >= 8)) return null
+            const a = item.mapToItem(root, 0, 0)
+            const b = item.mapToItem(root, item.width, item.height)
+            const width = b.x - a.x
+            const height = b.y - a.y
+            if (!(width >= 8) || !(height >= 8)) return null
+            return { x: a.x, y: a.y, width: width, height: height, radius: Number(rect.radius ?? 0) * width / item.width }
+        }
+        function _rebuildWidgetBlur(): void {
+            const list = Object.keys(bgRoot._widgetBlurMap).map(k => bgRoot._mapWidgetBlur(bgRoot._widgetBlurMap[k]))
+                .filter(rect => rect !== null)
+            bgRoot._widgetBlurList = list
+            rinWidgetBlur.sync(list)
+        }
+        function _restackWidgetBlur(): void {
+            if (bgRoot.compositorWidgetGlass) rinWidgetBlurTimer.restart()
+        }
+        onEditCardChanged: bgRoot._restackWidgetBlur()
+        Timer {
+            id: rinWidgetBlurTimer
+            interval: 0
+            repeat: false
+            onTriggered: bgRoot._rebuildWidgetBlur()
+        }
+        onCompositorWidgetGlassChanged: rinWidgetBlurTimer.restart()
+        onVisibleChanged: if (bgRoot.visible) rinWidgetBlurTimer.restart()
+        onWidthChanged: if (bgRoot.compositorWidgetGlass) rinWidgetBlurTimer.restart()
+        onHeightChanged: if (bgRoot.compositorWidgetGlass) rinWidgetBlurTimer.restart()
+
+        Region {
+            id: rinWidgetBlur
+            property var pool: []
+            readonly property Component rectComp: Component {
+                Region {
+                    id: piece
+                    property var spec: null
+                    x: piece.spec ? Math.round(piece.spec.x) : 0
+                    y: piece.spec ? Math.round(piece.spec.y) : 0
+                    width: piece.spec ? Math.max(0, Math.round(piece.spec.width)) : 0
+                    height: piece.spec ? Math.max(0, Math.round(piece.spec.height)) : 0
+                    readonly property bool disc: piece.spec !== null
+                        && Math.abs(piece.spec.width - piece.spec.height) < 1
+                        && Number(piece.spec.radius ?? 0) >= piece.spec.width / 2 - 0.5
+                    shape: piece.disc ? RegionShape.Ellipse : RegionShape.Rect
+                    radius: piece.spec && !piece.disc ? Math.max(0, Math.round(piece.spec.radius ?? 0)) : 0
+                }
+            }
+            function sync(list: var): void {
+                if (!CompositorService.blurRegions) return
+                const active = bgRoot.compositorWidgetGlass && list.length > 0
+                while (pool.length < list.length) {
+                    const piece = rectComp.createObject(rinWidgetBlur)
+                    rinWidgetBlur.regions.push(piece)
+                    pool.push(piece)
+                }
+                for (let i = 0; i < pool.length; i++) {
+                    pool[i].spec = active && i < list.length ? list[i] : null
+                }
+                bgRoot.BackgroundEffect.blurRegion = null
+                if (active) bgRoot.BackgroundEffect.blurRegion = rinWidgetBlur
+                if (bgRoot.visible && bgRoot.contentItem?.Window.window)
+                    bgRoot.contentItem.Window.window.update()
+            }
+        }
+
+        Loader {
+            id: rinWallpaperHost
+            active: bgRoot.rinBackgroundLayerActive
+            sourceComponent: PanelWindow {
+                screen: bgRoot.screen
+                exclusionMode: ExclusionMode.Ignore
+                WlrLayershell.layer: WlrLayer.Background
+                WlrLayershell.namespace: "quickshell:rin-wallpaper"
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                anchors { top: true; bottom: true; left: true; right: true }
+                color: "black"
+                mask: Region {}
+
+                WallpaperCrossfader {
+                    id: rinWallpaperCrossfader
+                    anchors.fill: parent
+                    visible: !bgRoot.wallpaperIsVideo && !bgRoot.wallpaperIsGif
+                    source: (!bgRoot.wallpaperIsVideo && !bgRoot.wallpaperIsGif) ? bgRoot.wallpaperPath : ""
+                    enableTransitions: Config.options?.background?.transition?.enable ?? true
+                    transitionType: Config.options?.background?.transition?.type ?? "crossfade"
+                    transitionDirection: Config.options?.background?.transition?.direction ?? "right"
+                    transitionBaseDuration: bgRoot.wallpaperTransitionMs
+                    fillMode: Wallpapers.imageFillFor(bgRoot.fillMode)
+                    sourceSize: bgRoot.fillMode === "tile" || bgRoot.fillMode === "center" ? Qt.size(0, 0)
+                        : Qt.size(Math.ceil((bgRoot.screen?.width ?? 0) * bgRoot.devicePixelRatio),
+                            Math.ceil((bgRoot.screen?.height ?? 0) * bgRoot.devicePixelRatio))
+                    onTransitionStarted: {
+                        if (!bgRoot.dynamicParallaxRequested || !bgRoot.pauseParallaxDuringTransitions)
+                            return
+                        bgRoot.beginParallaxTransition(true, "wallpaper")
+                    }
+                    onTransitionFinished: {
+                        if (bgRoot._parallaxWaitingCrossfader && bgRoot._parallaxTransitionReason === "wallpaper")
+                            bgRoot.settleParallaxAfterTransition()
+                    }
+                }
+
+                AnimatedImage {
+                    anchors.fill: parent
+                    visible: bgRoot.wallpaperIsGif
+                    source: bgRoot.wallpaperIsGif ? Wallpapers.stillUrlFor(bgRoot.wallpaperPathRaw) : ""
+                    fillMode: Wallpapers.imageFillFor(bgRoot.fillMode)
+                    asynchronous: true
+                    cache: false
+                    playing: visible && bgRoot.enableAnimation && !GlobalStates.screenLocked
+                        && !Appearance._gameModeActive && !Wallpapers.batteryPauseActive
+                        && Wallpapers.videoMotionAllowedOn(bgRoot.screenName)
+                }
+
+                VideoCrossfader {
+                    anchors.fill: parent
+                    visible: bgRoot.wallpaperIsVideo
+                    source: bgRoot.wallpaperIsVideo ? bgRoot.wallpaperPathRaw : ""
+                    fillMode: Wallpapers.videoFillFor(bgRoot.fillMode)
+                    enableTransitions: Config.options?.background?.transition?.enable ?? true
+                    transitionBaseDuration: Config.options?.background?.transition?.duration ?? 800
+                    shouldPlay: bgRoot.wallpaperIsVideo && bgRoot.enableAnimation && !GlobalStates.screenLocked
+                        && !Appearance._gameModeActive && !Wallpapers.batteryPauseActive
+                        && Wallpapers.videoMotionAllowedOn(bgRoot.screenName)
+                        && bgRoot._familyOwnsScreen
+                }
+            }
+        }
         // Host for LiveLayer (continuous motion in a widget moves to a small surface of its own instead of
         // repainting this whole output every frame): nothing here covers or moves a still widget outside edit.
         readonly property bool liveCalm: !GlobalStates.widgetEditMode && !GlobalStates.shellLayoutEditMode
@@ -1429,9 +1575,24 @@ Scope {
         // Arranging widgets under a family that stages it: its paper behind the card, its card edge over it.
         readonly property var editCard: DesktopEditStage.cardFor(bgRoot.screenName, bgRoot.width, bgRoot.height)
         readonly property string editStagePart: Plugins.part(Plugins.active, "editStage")
+        // Arranging asked: what the card needs (the family's stage, the stills, the desktop as one picture) is made
+        // while the desktop still stands, and the family's zoom waits for it (DesktopEditStage.prepared), so its first
+        // frame already has everything: nothing pops in on the way and no frame on it builds a part.
+        readonly property bool editAsked: GlobalStates.widgetEditMode && DesktopEditStage.card && bgRoot.editStagePart.length > 0
+        readonly property bool editStaged: bgRoot.editCard.p > 0 || bgRoot.editAsked
+        // Never hold the zoom waiting on slow blur/still decodes: animate on frame 0.
+        readonly property bool editMaking: false
+        onEditMakingChanged: DesktopEditStage.setPreparing(bgRoot.screenName, false)
+        // A still that never decodes never holds the mode.
+        Timer {
+            running: bgRoot.editMaking
+            interval: 600
+            onTriggered: DesktopEditStage.setPreparing(bgRoot.screenName, false)
+        }
         Loader {
+            id: editUnderLoader
             anchors.fill: parent
-            active: bgRoot.editCard.p > 0 && bgRoot.editStagePart.length > 0
+            active: bgRoot.editStaged && bgRoot.editStagePart.length > 0
             source: bgRoot.editStagePart
             onLoaded: {
                 item.side = "under"
@@ -1453,7 +1614,9 @@ Scope {
             // (CardPicture.frag) at the card's scale of the moment, so it reads sharp from the first frame. Mipmaps blurred
             // text; a picture drawn at the card's size aliased it, and switching every text to distance-field glyphs once
             // the card settled made it turn legible late (and walked the whole desktop every 1.5 s while arranging).
-            layer.enabled: bgRoot.editCard.p > 0 && (editOverLoader.item?.cardMask ?? null) !== null
+            // Made at the ask, while the card is still the whole desktop: its first picture is drawn before the zoom,
+            // and at full size the taps sit on one texel, so it shows the desktop pixel for pixel until it moves.
+            layer.enabled: bgRoot.editStaged && (editOverLoader.item?.cardMask ?? null) !== null
             layer.smooth: true
             layer.effect: ShaderEffect {
                 // The layer's texture: declared so the sampler binds at creation, not after a warning.
@@ -1461,22 +1624,23 @@ Scope {
                 readonly property vector2d size: Qt.vector2d(bgRoot.width, bgRoot.height)
                 readonly property real corner: Number(editOverLoader.item?.cardCorner ?? 0)
                 readonly property real edge: 1 / Math.max(0.05, bgRoot.editCard.s * bgRoot.devicePixelRatio)
+                readonly property real tap: bgRoot.editCard.p > 0 ? 0.2 / Math.max(0.2, bgRoot.editCard.s) : 0
                 readonly property vector2d reach: Qt.vector2d(
-                    0.2 / Math.max(0.2, bgRoot.editCard.s) / Math.max(1, bgRoot.width * bgRoot.devicePixelRatio),
-                    0.2 / Math.max(0.2, bgRoot.editCard.s) / Math.max(1, bgRoot.height * bgRoot.devicePixelRatio))
+                    tap / Math.max(1, bgRoot.width * bgRoot.devicePixelRatio),
+                    tap / Math.max(1, bgRoot.height * bgRoot.devicePixelRatio))
                 fragmentShader: Qt.resolvedUrl("edit/CardPicture.frag.qsb")
             }
 
-            // A wallpaper another program draws (awww) stays full size under the shell: the card carries its still.
+            // A wallpaper another layer/program draws (awww or Rin Background layer) stays full size under the shell: the card carries its still.
             Image {
                 id: editStill
                 anchors.fill: parent
                 z: -1
-                visible: bgRoot.editCard.p > 0 && bgRoot.externalMainWallpaperActive
-                source: editStill.visible ? Wallpapers.stillUrlFor(bgRoot.wallpaperPathRaw) : ""
+                readonly property bool needed: bgRoot.rinBackgroundLayerActive
+                visible: bgRoot.editCard.p > 0 && editStill.needed
+                source: bgRoot.editStaged && editStill.needed ? Wallpapers.stillUrlFor(bgRoot.wallpaperPathRaw) : ""
                 sourceSize: Qt.size(bgRoot.width, bgRoot.height)
                 fillMode: Image.PreserveAspectCrop
-                // Shrunk with the card: a mipmap keeps a pixel-art wall from breaking into uneven pixels.
                 mipmap: true
                 asynchronous: true
                 cache: true
@@ -1495,7 +1659,7 @@ Scope {
                     bgRoot.effectiveWorkspaceLast :
                     (Math.ceil(bgRoot.lastWorkspaceId / chunkSize) * chunkSize)
                 property int range: Math.max(1, upper - lower)
-                property int currentWorkspaceId: CompositorService.isNiri ? (NiriService.focusedWorkspaceIndex ?? 1) : (bgRoot.monitor?.activeWorkspace?.id ?? 1)
+                property int currentWorkspaceId: CompositorService.isNiri ? (NiriService.focusedWorkspaceIndex ?? 1) : 1
                 property real workspaceProgress: ParallaxMath.normalizedWorkspaceProgress(currentWorkspaceId, lower, upper)
                 property real valueX: ParallaxMath.axisValue(
                     "horizontal",
@@ -1533,14 +1697,19 @@ Scope {
                     && !bgRoot.wallpaperIsGif
                     && !bgRoot.wallpaperIsVideo
                     && !bgRoot.externalMainWallpaperActive
-                readonly property bool showInternalStaticWallpaper: !bgRoot.externalMainWallpaperActive
+                readonly property bool showInternalStaticWallpaper: (!bgRoot.externalMainWallpaperActive || bgRoot.editStaged)
+                    && !bgRoot.rinBackgroundLayerActive
                 readonly property bool localBlurNeedsStaticTexture: Appearance.effectsEnabled
                     && bgRoot.blurProgress > 0
                     && !Config.options?.performance?.lowPower
                 readonly property bool lockBlurNeedsStaticTexture: (bgRoot.lockBlurOptions.enable ?? false)
                     && (GlobalStates.screenLocked || scaleAnim.running)
+                // The picture a video replaces stays until the video has something to show. A GIF keeps its first frame
+                // under it: changing it or leaving it starts from that.
+                readonly property bool liveCovers: bgRoot.wallpaperIsVideo && videoWallpaper.opacity === 1
                 readonly property bool needsStaticTexture: !bgRoot.backdropActive
-                    && !bgRoot.wallpaperIsGif && !bgRoot.wallpaperIsVideo
+                    && (!wallpaperContainer.liveCovers || bgRoot.editStaged)
+                    && !bgRoot.rinBackgroundLayerActive
                     && (showInternalStaticWallpaper || localBlurNeedsStaticTexture
                         || lockBlurNeedsStaticTexture
                         || bgRoot.internalShaderTransitionRequested)
@@ -1652,9 +1821,10 @@ Scope {
                             || bgRoot.internalShaderPreviewActive
                             || AwwwBackend.shaderHandoffPending)
                     anchors.fill: parent
-                    visible: !bgRoot.webWallpaperActive && !blurLoader.active && !bgRoot.backdropActive && !bgRoot.wallpaperIsGif && !bgRoot.wallpaperIsVideo
+                    visible: !bgRoot.webWallpaperActive && !blurLoader.active && !bgRoot.backdropActive
+                        && !wallpaperContainer.liveCovers && !bgRoot.rinBackgroundLayerActive
                     opacity: (wallpaperContainer.showInternalStaticWallpaper
-                        || wallpaper.shaderOverlayHeld ? 1 : 0) * bgRoot._awwwRevealOpacity
+                        || wallpaper.shaderOverlayHeld ? 1 : 0) * (bgRoot.editStaged ? 1 : bgRoot._awwwRevealOpacity)
                     // The backdrop replaces the desktop wallpaper outright: this
                     // crossfader is hidden, blurAlwaysLoader is off, and the lock
                     // blur cannot see it either (an invisible child never reaches
@@ -1664,13 +1834,13 @@ Scope {
                     layer.enabled: wallpaperContainer.needsStaticTexture
                         && !wallpaperContainer.showInternalStaticWallpaper
                         && !wallpaper.shaderOverlayHeld
-                    source: (bgRoot.webWallpaperActive || bgRoot.wallpaperSafetyTriggered || !wallpaperContainer.needsStaticTexture
-                            || Wallpapers.isVideoFile(bgRoot.wallpaperPath))
+                    source: (bgRoot.webWallpaperActive || bgRoot.wallpaperSafetyTriggered || !wallpaperContainer.needsStaticTexture)
                         ? "" : bgRoot.wallpaperPath
+                    hold: bgRoot.wallpaperIsVideo && !bgRoot.editStaged
                     // NEVER use crossfader transitions when awww is active — awww handles all transitions.
                     // When parallax is on, the crossfader fades out to reveal awww's native transition.
                     // A scaling awww does not draw (fit, stretch, tile, center, span) hides its transition: this one runs.
-                    enableTransitions: (!AwwwBackend.active
+                    enableTransitions: (bgRoot.editStaged || !AwwwBackend.active
                             || bgRoot.internalShaderTransitionRequested
                             || bgRoot.textureWallpaperActive
                             || !AwwwBackend.supportsFillMode(bgRoot.fillMode))
@@ -1704,18 +1874,57 @@ Scope {
                 AnimatedImage {
                     id: gifWallpaper
                     anchors.fill: parent
-                    visible: opacity > 0 && !blurLoader.active && !bgRoot.backdropActive && bgRoot.wallpaperIsGif && !bgRoot.externalMainWallpaperActive
-                    opacity: (status === AnimatedImage.Ready && bgRoot.wallpaperIsGif) ? 1 : 0
+                    readonly property string requested: (bgRoot.webWallpaperActive || bgRoot.wallpaperSafetyTriggered || !bgRoot.wallpaperIsGif || bgRoot.backdropActive) ? "" : Wallpapers.stillUrlFor(bgRoot.wallpaperPathRaw)
+                    property string heldSource: ""
+                    property bool leaving: false
+                    function follow(): void {
+                        if (requested.length > 0) {
+                            gifRelease.stop()
+                            gifTimeout.stop()
+                            leaving = false
+                            heldSource = requested
+                        } else if (bgRoot.editStaged && heldSource.length > 0 && status === AnimatedImage.Ready) {
+                            gifTimeout.restart()
+                            if (wallpaper.showingRequested) fadeOut()
+                        } else {
+                            heldSource = ""
+                            leaving = false
+                        }
+                    }
+                    function fadeOut(): void {
+                        if (requested.length > 0 || leaving) return
+                        gifTimeout.stop()
+                        leaving = true
+                        gifRelease.restart()
+                    }
+                    onRequestedChanged: follow()
+                    Component.onCompleted: follow()
+                    Connections {
+                        target: wallpaper
+                        function onShowingRequestedChanged(): void {
+                            if (wallpaper.showingRequested && !gifWallpaper.requested.length && gifWallpaper.heldSource.length) gifWallpaper.fadeOut()
+                        }
+                    }
+                    Timer { id: gifTimeout; interval: 1800; onTriggered: gifWallpaper.fadeOut() }
+                    Timer {
+                        id: gifRelease
+                        interval: bgRoot.wallpaperTransitionMs + 60
+                        onTriggered: if (!gifWallpaper.requested.length) gifWallpaper.heldSource = ""
+                    }
+                    visible: opacity > 0 && !blurLoader.active && !bgRoot.backdropActive
+                        && (!bgRoot.externalMainWallpaperActive || bgRoot.editStaged) && !bgRoot.rinBackgroundLayerActive
+                    opacity: status === AnimatedImage.Ready && heldSource.length > 0 && !leaving ? 1 : 0
                     Behavior on opacity {
                         enabled: Appearance.animationsEnabled
-                        animation: NumberAnimation { duration: Appearance.animation.elementMoveFast.duration; easing.type: Appearance.animation.elementMoveFast.type; easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve }
+                        NumberAnimation { duration: bgRoot.editStaged ? bgRoot.wallpaperTransitionMs : Appearance.animation.elementMoveFast.duration; easing.type: Easing.OutCubic }
                     }
                     cache: false
                     onCurrentFrameChanged: if (!glyphsLoader.item) bgRoot.layerMoved()
-                    playing: visible && bgRoot.enableAnimation && !GlobalStates.screenLocked && !Appearance._gameModeActive && !Wallpapers.batteryPauseActive
+                    playing: visible && requested.length > 0 && bgRoot.enableAnimation && !GlobalStates.screenLocked && !Appearance._gameModeActive && !Wallpapers.batteryPauseActive
                         && Wallpapers.videoMotionAllowedOn(bgRoot.screenName)
                     asynchronous: true
-                    source: (bgRoot.webWallpaperActive || bgRoot.wallpaperSafetyTriggered || !bgRoot.wallpaperIsGif || bgRoot.backdropActive) ? "" : bgRoot.wallpaperPathRaw
+                    retainWhileLoading: true
+                    source: heldSource
                     fillMode: Wallpapers.imageFillFor(bgRoot.fillMode)
                     // No sourceSize for GIFs - let Qt handle native size for performance
 
@@ -1739,10 +1948,8 @@ Scope {
                 VideoCrossfader {
                     id: videoWallpaper
                     anchors.fill: parent
-                    visible: opacity > 0 && !blurLoader.active && !bgRoot.backdropActive
-                        && (bgRoot.wallpaperIsVideo || bgRoot._outgoingVideo.length > 0)
-                    opacity: bgRoot.wallpaperIsVideo || videoHandoff.running ? 1 : 0
-                    onOpacityChanged: if (opacity === 0 && !bgRoot.wallpaperIsVideo) bgRoot._outgoingVideo = ""
+                    visible: opacity > 0 && !blurLoader.active && !bgRoot.backdropActive && !bgRoot.rinLiveVideoLayer
+                    opacity: videoWallpaper.presents && !bgRoot.rinLiveVideoLayer ? 1 : 0
                     Behavior on opacity {
                         enabled: Appearance.animationsEnabled
                         animation: NumberAnimation { duration: Appearance.animation.elementMoveFast.duration; easing.type: Appearance.animation.elementMoveFast.type; easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve }
@@ -1754,13 +1961,17 @@ Scope {
                     // the source releases the decoder outright instead of only
                     // pausing it; the transition overlay covers the swap.
                     source: {
-                        if (bgRoot.webWallpaperActive || bgRoot.wallpaperSafetyTriggered || bgRoot.backdropActive) return "";
+                        if (bgRoot.webWallpaperActive || bgRoot.wallpaperSafetyTriggered || bgRoot.backdropActive || bgRoot.rinLiveVideoLayer) return "";
                         if (!bgRoot._familyOwnsScreen) return "";
-                        return bgRoot.wallpaperIsVideo ? bgRoot.wallpaperPathRaw : bgRoot._outgoingVideo;
+                        return bgRoot.wallpaperIsVideo ? bgRoot.wallpaperPathRaw : "";
                     }
+                    linger: bgRoot._familyOwnsScreen ? bgRoot.wallpaperTransitionMs + 450 : 0
+                    fastPreview: bgRoot.editStaged && !glyphsLoader.item
+                    releaseOnCover: bgRoot.editStaged
+                    coverReady: wallpaper.showingRequested
                     fillMode: Wallpapers.videoFillFor(bgRoot.fillMode)
                     enableTransitions: Config.options?.background?.transition?.enable ?? true
-                    transitionBaseDuration: Config.options?.background?.transition?.duration ?? 800
+                    transitionBaseDuration: bgRoot.wallpaperTransitionMs
                     // Under the glyphs the video is only read, at the glyph grid's size and pace.
                     decodeHeight: glyphsLoader.item?.readHeight ?? -1
                     decodeFps: glyphsLoader.item ? glyphsLoader.item.readFps : 0
@@ -1957,11 +2168,11 @@ Scope {
                 // Background-effects vignette (bottom gradient)
                 Rectangle {
                     anchors.fill: parent
-                    visible: bgRoot.backgroundOptions.backdrop?.vignetteEnabled ?? false
+                    visible: bgRoot.deskOptions.backdrop?.vignetteEnabled ?? false
                     gradient: Gradient {
                         GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: bgRoot.backgroundOptions.backdrop?.vignetteRadius ?? 0.7; color: "transparent" }
-                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, bgRoot.backgroundOptions.backdrop?.vignetteIntensity ?? 0.5) }
+                        GradientStop { position: bgRoot.deskOptions.backdrop?.vignetteRadius ?? 0.7; color: "transparent" }
+                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, bgRoot.deskOptions.backdrop?.vignetteIntensity ?? 0.5) }
                     }
                 }
             }
@@ -2046,16 +2257,16 @@ Scope {
                     { text: Translation.tr("Widget settings"), iconName: "settings", monochromeIcon: true,
                         action: () => GlobalStates.openSettingsAt("widgets") },
                     { text: Translation.tr("Done editing"), iconName: "check", monochromeIcon: true,
-                        action: () => GlobalStates.setWidgetEditMode(false) }
+                        action: () => DesktopEditHistory.finish() }
                 ] : [
                     { text: Translation.tr("Settings"), iconName: "settings", monochromeIcon: true,
-                        action: () => { Quickshell.execDetached([Quickshell.shellPath("scripts/inir"), "settings"]) } },
+                        action: () => { GlobalStates.toggleSettings() } },
                     { type: "separator" },
                     { text: Translation.tr("Change wallpaper"), iconName: "image", monochromeIcon: true,
                         action: () => { GlobalActions.runLauncher(["wallpaperSelector", "toggle"]) } },
                     { text: Translation.tr("Edit widgets"), iconName: "edit", monochromeIcon: true,
                         action: () => { GlobalStates.setWidgetEditMode(true) } },
-                    { text: Translation.tr("Edit shell layout"), iconName: "dashboard_customize", monochromeIcon: true,
+                    { text: Translation.tr("Edit bar and dock"), iconName: "dashboard_customize", monochromeIcon: true,
                         action: () => { ShellEditSession.toggle() } },
                     { type: "separator" },
                     { text: Translation.tr("Reload shell"), iconName: "refresh", monochromeIcon: true,
@@ -2134,6 +2345,7 @@ Scope {
                     NumberAnimation { duration: Appearance.animation.elementMoveEnter.duration * 1.4; easing.type: Appearance.animation.elementMoveEnter.type; easing.bezierCurve: Appearance.animation.elementMoveEnter.bezierCurve }
                 }
                 scale: arrival >= 1 ? 1 : 1.025 - 0.025 * arrival
+                onScaleChanged: bgRoot._restackWidgetBlur()
                 opacity: {
                     const dynOp = Math.max(0, Math.min(100, Number(Config.options?.background?.widgets?.dynamicOpacity) || 0));
                     const presence = dynOp <= 0 || !bgRoot.focusWindowsPresent ? 1 : 1 - (dynOp / 100) * bgRoot.focusPresenceProgress;
@@ -2153,6 +2365,8 @@ Scope {
                 // Parallax widget depth: translate the canvas as a whole to create
                 // layered movement relative to the wallpaper.
                 transform: Translate {
+                    onXChanged: bgRoot._restackWidgetBlur()
+                    onYChanged: bgRoot._restackWidgetBlur()
                     // Whole pixels: native text on a fractional offset is resampled and goes soft.
                     x: widgetCanvas._parallaxActive ? Math.round(bgRoot.parallaxTotalX * wallpaperContainer.activeValueX * (1 - bgRoot.parallaxWidgetDepth)) : 0
                     y: widgetCanvas._parallaxActive ? Math.round(bgRoot.parallaxTotalY * wallpaperContainer.activeValueY * (1 - bgRoot.parallaxWidgetDepth)) : 0
@@ -2188,7 +2402,7 @@ Scope {
                     gridSize: Number(Config.getNestedValue("background.widgets.editGrid.size", 16))
                     gridSnap: Boolean(Config.getNestedValue("background.widgets.editGrid.snap", true))
                     interactive: !GlobalStates.screenLocked && !GlobalStates.shellLayoutEditMode
-                    onImageChoiceRequested: (paths, x, y) => imageChoice.openAt(paths, x, y)
+                    onImageChoiceRequested: (paths, x, y) => bgRoot._imageChoice().openAt(paths, x, y)
                 }
 
                 Repeater {
@@ -2222,10 +2436,15 @@ Scope {
                     }
                 }
 
-                DesktopImageChoice {
-                    id: imageChoice
+                // Built by the first drop or conversion that asks (bgRoot._imageChoice()), then kept: it holds the
+                // dropped paths while the choice is open.
+                Loader {
+                    id: imageChoiceLoader
                     anchors.fill: parent
-                    onChosen: action => bgRoot._handleImageChoice(action)
+                    active: false
+                    sourceComponent: DesktopImageChoice {
+                        onChosen: action => bgRoot._handleImageChoice(action)
+                    }
                 }
 
                 function _desktopItemsForOutput(outputName: string): var {
@@ -2375,7 +2594,6 @@ Scope {
                 function freeSpot(instanceKey: string, x: real, y: real, width: real, height: real): var {
                     const placed = widgetCanvas.arrangeNeighbours(instanceKey)
                         .map(n => ({ id: n.key, x: n.x, y: n.y, w: n.width, h: n.height }))
-                        .concat(DesktopArrange.bodiesOf(bgRoot.screenName))
                     const spot = ArrangeMath.settle({ id: instanceKey, x: x, y: y, w: width, h: height }, placed,
                         widgetCanvas.arrangeRoom, widgetCanvas.arrangeGap)
                     return { x: spot.x, y: spot.y, moved: spot.moved }
@@ -2386,7 +2604,10 @@ Scope {
                     right: Number(bgRoot.desktopFreeWorkArea?.right ?? widgetCanvas.width),
                     bottom: Number(bgRoot.desktopFreeWorkArea?.bottom ?? widgetCanvas.height),
                     corners: bgRoot.desktopFreeWorkArea?.corners ?? null })
-                onArrangeRoomChanged: DesktopArrange.setRoom(bgRoot.screenName, widgetCanvas.arrangeRoom)
+                onArrangeRoomChanged: {
+                    DesktopArrange.setRoom(bgRoot.screenName, widgetCanvas.arrangeRoom)
+                    if (widgetCanvas.settled) outputLayoutTimer.restart()
+                }
 
                 // A widget that grew (resized, a larger size class) moves the neighbours it now covers aside, each to
                 // its nearest free spot. When one of them cannot move (locked, held by a zone), the grown one steps off.
@@ -2412,10 +2633,41 @@ Scope {
                     moving.sort((a, b) => Math.hypot(a.x + a.width / 2 - cx, a.y + a.height / 2 - cy)
                         - Math.hypot(b.x + b.width / 2 - cx, b.y + b.height / 2 - cy))
                     for (const n of moving) {
-                        const spot = widgetCanvas._nearestFreePosition(n, n.x, n.y, settled, bgRoot.desktopItemsWorkArea)
+                        const spot = widgetCanvas._nearestFreePosition(n, n.x, n.y, settled, widgetCanvas.arrangeRoom)
                         settled.push({ x: spot.x, y: spot.y, width: n.width, height: n.height })
                         n.item._setOutputValues({ x: spot.x, y: spot.y })
                     }
+                }
+
+                function repairProjectedOverlaps(widgets, outputName, outputWidth, outputHeight): bool {
+                    const rects = widgets.filter(item => item.opacity > 0.01).map(item => {
+                        const x = Number(DesktopWidgetLayout.value(outputName, item.configEntryName, "x", item.x))
+                        const y = Number(DesktopWidgetLayout.value(outputName, item.configEntryName, "y", item.y))
+                        const draw = { x: item.x, y: item.y, width: item.width, height: item.height }
+                        return { item, draw, saved: { x, y, width: item.width, height: item.height },
+                            projected: Number.isFinite(x) && Number.isFinite(y)
+                                && (Math.round(item.x) !== Math.round(x) || Math.round(item.y) !== Math.round(y)) }
+                    })
+                    const moving = rects.filter(rect => rect.projected && !rect.item.locked && !rect.item.stacked
+                        && !rect.item.containsPress && !rect.item.isDragging && !rect.item._isResizing
+                        && rect.item.placementStrategy === "free" && rects.some(other => rect !== other
+                            && widgetCanvas._rectOverlaps(rect.draw, other.draw, 0)
+                            && !widgetCanvas._rectOverlaps(rect.saved, other.saved, 0)))
+                    if (moving.length === 0) return false
+                    const placed = rects.filter(rect => !moving.includes(rect)).map(rect => rect.draw)
+                    const updates = ({})
+                    for (const rect of moving) {
+                        const spot = widgetCanvas._nearestFreePosition(rect.item, rect.draw.x, rect.draw.y, placed, widgetCanvas.arrangeRoom)
+                        if (widgetCanvas._positionIsFree(spot.x, spot.y, rect.draw.width, rect.draw.height, placed, 0)) {
+                            placed.push({ x: spot.x, y: spot.y, width: rect.draw.width, height: rect.draw.height })
+                            if (spot.x !== Math.round(rect.draw.x) || spot.y !== Math.round(rect.draw.y))
+                                updates[rect.item.configEntryName] = { x: spot.x, y: spot.y }
+                        } else {
+                            placed.push(rect.draw)
+                        }
+                    }
+                    if (Object.keys(updates).length === 0) return false
+                    return DesktopWidgetLayout.initializeOutputLayout(outputName, outputWidth, outputHeight, updates, null)
                 }
 
                 function initializeOutputWidgetLayout(): void {
@@ -2454,12 +2706,16 @@ Scope {
                             break
                         }
                     }
-                    if (!geometryChanged && !missingGeometry)
+                    // Another family left these places: its faces have other sizes, so what overlaps here steps aside once.
+                    const settling = !geometryChanged && !DesktopWidgetLayout.arranged(outputName)
+                    if (!geometryChanged && !missingGeometry && !settling) {
+                        widgetCanvas.repairProjectedOverlaps(widgets, outputName, outputWidth, outputHeight)
                         return
+                    }
 
                     const previousGeometry = geometryChanged
                         ? DesktopWidgetLayout.outputGeometry(outputName) : null
-                    const work = bgRoot.desktopItemsWorkArea
+                    const work = bgRoot.desktopFreeWorkArea
                     const ordered = widgets.slice().sort((a, b) => {
                         const aLocal = DesktopWidgetLayout.hasValue(
                             outputName, a.configEntryName, "x") ? 1 : 0
@@ -2530,7 +2786,9 @@ Scope {
                         // Same screen: a widget with its own place keeps it and only the new one finds room. Placing
                         // everyone again moved the whole desktop each time one was added (10-23).
                         if (!geometryChanged && strategy === "free" && localX && localY
-                                && !DesktopWidgetStacks.isSplit(item.configEntryName)) {
+                                && !DesktopWidgetStacks.isSplit(item.configEntryName)
+                                && !(settling && !item.locked && !item.bare && !item.stacked
+                                    && !widgetCanvas._positionIsFree(item.x, item.y, item.width, item.height, placed, 0))) {
                             placed.push({ x: item.x, y: item.y, width: item.width, height: item.height })
                             continue
                         }
@@ -2640,6 +2898,19 @@ Scope {
                     }
                 }
 
+                // Shell layout edit mode: a calm veil over the wallpaper so the bar and the dock read as what is edited.
+                Rectangle {
+                    anchors.fill: parent
+                    z: -2
+                    visible: opacity > 0
+                    opacity: GlobalStates.shellLayoutEditMode ? 1 : 0
+                    color: Qt.rgba(0, 0, 0, 0.3)
+                    Behavior on opacity {
+                        enabled: Appearance.animationsEnabled
+                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                    }
+                }
+
                 // Where the shell's own bodies rest (the frame, the Island, the Dock, a bar), drawn by the family under
                 // the widgets while arranging: the card is the screen as it will be, and they stay clear of them.
                 Loader {
@@ -2687,12 +2958,7 @@ Scope {
                             : DesktopArrange.phase === "confirm" ? 1 : 0
                         readonly property bool moving: (guides.here && DesktopArrange.phase === "drag") || guides.carry !== null
                         readonly property var room: DesktopArrange.rooms[bgRoot.screenName] ?? widgetCanvas.arrangeRoom
-                        // Only names that say more than the line: a body (Island, Dock), the screen's centre or edge. "Left",
-                        // "Top" or "Centre" over a neighbour's edge sat on the chosen widget's keys row and said nothing new.
                         function word(line: var): string {
-                            const body = (line?.ids ?? []).find(id => String(id).startsWith("@"))
-                            if (body && line?.kind !== "gutter")
-                                return DesktopArrange.bodiesOf(bgRoot.screenName).find(b => b.id === body)?.name ?? ""
                             switch (line?.kind) {
                             case "room": return Translation.tr("Edge")
                             case "screen": return Translation.tr("Screen centre")
@@ -2944,7 +3210,7 @@ Scope {
         Loader {
             id: editOverLoader
             anchors.fill: parent
-            active: bgRoot.editCard.p > 0 && bgRoot.editStagePart.length > 0
+            active: bgRoot.editStaged && bgRoot.editStagePart.length > 0
             source: bgRoot.editStagePart
             onLoaded: { item.side = "over"; item.card = Qt.binding(() => bgRoot.editCard) }
         }

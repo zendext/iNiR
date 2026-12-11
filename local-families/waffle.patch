@@ -1,35 +1,35 @@
 diff --git a/families/waffle/hub.json b/families/waffle/hub.json
-index f0d92f0..0f84c8e 100644
+index 5c11127e8591c25ef0c474e1000a3d7ac5e046a7..24ff43a0ecaf1eed7633a0cd0a8843d216d42915 100644
 --- a/families/waffle/hub.json
 +++ b/families/waffle/hub.json
 @@ -1,7 +1,8 @@
  {
      "$schema": "../../schema/hub.schema.json",
--    "version": "2.34.16",
-+    "version": "2.34.1016",
+-    "version": "2.34.45",
++    "version": "2.34.1045",
      "changes": {
-+        "2.34.1016": ["Preserve the downstream iNiR customizations."],
-         "2.34.16": ["Floating tools (Super+G): Clock, Timer and Network join the bench, set up in Waffle Settings › Interface › Floating tools", "Live pins show on the desktop under Waffle too", "Text fields open their right-click menu in Waffle's look", "Task View previews stay live when focus moves", "A fresh install starts with no wallpaper or backdrop dim"],
-         "2.34.15": ["Choosing a file or a colour opens the shell's own picker in your colours, not a white window"],
-         "2.34.14": ["Media flyout: a live stream hides its timeline instead of sliding it back and forth", "Taskbar menus wear the taskbar’s own colour and glass", "A window preview no longer covers an open taskbar menu"],
++        "2.34.1045": ["Preserve the downstream iNiR customizations on iNiR 3.2.0."],
+     "2.34.45": [
+       "Settings has an address bar that holds the path, history and search, and each group opens on a grid of its pages"
+     ],
 diff --git a/families/waffle/plugin.json b/families/waffle/plugin.json
-index 51c72e2..14c773f 100644
+index 097e6cebd3dfde9e6f144c3198837f03a6ddbf65..ba590db12641f863a99d3addb3cc45f21803163c 100644
 --- a/families/waffle/plugin.json
 +++ b/families/waffle/plugin.json
 @@ -5,7 +5,7 @@
    "summary": "Windows 11 for people who want it: taskbar, Start, Action Center.",
    "tagline": "Taskbar, Start menu, Action Center and notification center.",
    "icon": "grid_view",
--  "version": "2.34.16",
-+  "version": "2.34.1016",
+-  "version": "2.34.45",
++  "version": "2.34.1045",
    "provides": "modules/waffle",
    "parts": {
      "critical": "critical/ShellWaffleCriticalPanels.qml",
 diff --git a/families/waffle/settings/pages/WBackgroundPage.qml b/families/waffle/settings/pages/WBackgroundPage.qml
-index 6e57281..97dae4e 100644
+index 52c6f9b418bdc1f42466dce6c063293e743e40cc..a96ce68c7a27b615242bdc7dd44528b4c0aaa32d 100644
 --- a/families/waffle/settings/pages/WBackgroundPage.qml
 +++ b/families/waffle/settings/pages/WBackgroundPage.qml
-@@ -387,11 +387,11 @@ WSettingsPage {
+@@ -403,11 +403,11 @@ WSettingsPage {
              icon: "settings-cog-multiple"
  
              property string selectedMonitor: {
@@ -44,10 +44,10 @@ index 6e57281..97dae4e 100644
                  if (!screens || screens.length === 0) return ""
                  return WallpaperListener.getMonitorName(screens[0]) ?? ""
 diff --git a/families/waffle/settings/pages/WQuickPage.qml b/families/waffle/settings/pages/WQuickPage.qml
-index 281c8bd..9a30575 100644
+index e2bf0b8c90a93f5627956d7b90d9fba80fd9a79e..292a35b6fe65c0fd7c92b8aed5a391a37eda2bd7 100644
 --- a/families/waffle/settings/pages/WQuickPage.qml
 +++ b/families/waffle/settings/pages/WQuickPage.qml
-@@ -85,15 +85,15 @@ WSettingsPage {
+@@ -86,15 +86,15 @@ WSettingsPage {
          if (!root.multiMonitorEnabled)
              return ""
  
@@ -68,10 +68,10 @@ index 281c8bd..9a30575 100644
          if (!screens || screens.length === 0)
              return ""
 diff --git a/families/waffle/widgets/WidgetsContent.qml b/families/waffle/widgets/WidgetsContent.qml
-index 3c29bb8..bbdc83a 100644
+index 1b94e330cd89e0dd80d0b735e86f7fc5aef79cfe..a66a85be5c6991a1f443eca59d3cf90104f16ab0 100644
 --- a/families/waffle/widgets/WidgetsContent.qml
 +++ b/families/waffle/widgets/WidgetsContent.qml
-@@ -36,7 +36,7 @@ WBarAttachedPanelContent {
+@@ -45,7 +45,7 @@ WBarAttachedPanelContent {
      function runQuickAction(actionId: string): void {
          switch (actionId) {
          case "files":

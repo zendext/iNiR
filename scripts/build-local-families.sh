@@ -15,8 +15,8 @@ trap 'rm -rf -- "$build"' EXIT
 
 git -C "$build" init -q
 git -C "$build" fetch --depth=1 --no-tags https://github.com/snowarch/inir-hub.git "$revision"
-git -C "$build" restore --source=FETCH_HEAD --worktree -- schema families/ii families/iris families/waffle
-git -C "$build" apply "$source_dir"/{ii,iris,waffle}.patch
+git -C "$build" restore --source=FETCH_HEAD --worktree -- schema families/ii families/iris families/waffle families/nihil
+git -C "$build" apply "$source_dir"/{ii,iris,waffle,nihil}.patch
 (cd "$build" && "$cli" hub build --out "$build/dist")
 
 dest="$source_dir/dist"

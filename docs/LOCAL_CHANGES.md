@@ -1,14 +1,14 @@
 # Local changes
 
-This fork tracks upstream `main` at `28365436` (v3.1.1 and its seven subsequent
-fixes). The pre-update recovery point is `8f7890ec`, based on v3.0.1
-(`4c7cab0b`). The pre-v3 recovery point remains `140c4719`.
+This fork tracks stable upstream v3.2.0 at `496f1a22`. The pre-update recovery
+point is `49c8b439`, based on v3.1.1 and its seven subsequent fixes (`28365436`).
+The earlier v3.0.1 recovery point is `8f7890ec`; the pre-v3 point remains `140c4719`.
 The [v2.33.0 inventory](https://github.com/zendext/iNiR/blob/140c4719/docs/LOCAL_CHANGES.md)
 records the earlier runtime checks and original implementation paths.
 
 | Area | Behavior in this fork |
 | --- | --- |
-| Weather | The shared service uses Open-Meteo for forecasts and city search. Nominatim resolves coordinates to a place name, and wttr.in serves as the forecast fallback. |
+| Weather | The shared service uses Open-Meteo for forecasts and city search. Nominatim resolves coordinates to a place name, and wttr.in serves as the forecast fallback. After three consecutive Open-Meteo failures, refreshes use wttr.in directly for 30 minutes. |
 | Battery | The shared battery service applies start and stop thresholds on supported hardware. Material carries Android and Classic quick toggles. iRiS uses its upstream charge-limit settings, and the start threshold comes from `battery.chargeLimit.startThreshold`. |
 | Chinese calendar | Material's calendar and week strip and the iRiS Today card and classic calendar widget use the shared lunar calendar and yearly holiday cache. See [Calendar](CALENDAR.md#chinese-calendar-local-customization). |
 | Compact screens | The standard Material bar hides media, weather, clock, utilities, and battery on outputs at most 1800 logical pixels wide. The tray keeps its existing policy. |
@@ -17,7 +17,8 @@ records the earlier runtime checks and original implementation paths.
 | File manager | New defaults, the installer preference, and file shortcuts prefer Dolphin. The configuration migration preserves existing pinned apps. |
 | Screen routing | Material's right sidebar button reflects its own output. The shared context menu and Material media/tray backdrops follow the source window. The Material settings overlay and screen keyboard take the configured primary screen when their windows are created. |
 | Playback modes | The shared media popup, Material's left media widget, and the iRiS control center and classic medium/large music widgets expose repeat and shuffle when the displayed player supports them. The popup retains upstream's shared timeline and symmetric time labels. See [Audio and media](AUDIO_MEDIA.md#media-players). |
-| Region capture | The selector decodes the frozen frame in the background and enables selection when the preview is ready. The iRiS Island's desktop banner also loads asynchronously, including when its preloaded image uses a different size. |
+| Region capture | The selector decodes the frozen frame in the background and enables selection when the preview is ready or fails. Low-compression capture retains upstream's focused-screen/window capture and coordinate scaling. The iRiS Island's desktop banner also loads asynchronously, including when its preloaded image uses a different size. |
+| Hub plugins | Setup and updates preserve every installed plugin, including inactive components and designs. Removal requires an explicit `inir hub remove`; activation is not treated as permission to remove a plugin. |
 
 Upstream provides the maximum CPU/GPU temperature in the bar, per-output Orbit
 corners and sidebar clicks, and repeat/shuffle on the iRiS media card and Island
@@ -25,17 +26,20 @@ page. The fork uses those implementations.
 
 ## Build and install the downstream families
 
-iNiR 3.x loads Material, iRiS, and Waffle from the Hub. The three
-[patches](../local-families) apply to the Hub revision in
-[`upstream-revision`](../local-families/upstream-revision). The catalogue uses
-versions 2.36.1002 (Material), 2.33.1088 (iRiS), and 2.34.1016 (Waffle), based on
-upstream 2.36.2, 2.33.87, and 2.34.16 at Hub revision `3d842b24`.
+iNiR 3.x loads Material, iRiS, Waffle, and NiHiL from the Hub. The
+[patches](../local-families) apply to the release-compatible Hub revision in
+[`upstream-revision`](../local-families/upstream-revision): `b71ca4d5`, published
+before v3.2.0. The catalogue uses versions 2.36.1030 (Material), 2.33.1162 (iRiS),
+2.34.1045 (Waffle), and 4.9.1004 (NiHiL), based on upstream 2.36.30, 2.33.162,
+2.34.45, and 4.9.4. NiHiL has no behavior changes; its version keeps the matching
+release selected. Later Hub snapshots require base types absent in v3.2.0, so
+update the base and family pins together rather than following Hub `main`.
 
 In a repo-linked checkout, with the upstream `inir` CLI and its Hub commands available:
 
 ```bash
 ./scripts/build-local-families.sh
-INIR_RUNTIME_DIR="$PWD" INIR_HUB_FROM_SHELL=1 ./scripts/inir hub install ii iris waffle
+INIR_RUNTIME_DIR="$PWD" INIR_HUB_FROM_SHELL=1 ./scripts/inir hub install ii iris waffle nihil
 ```
 
 Pass the absolute path of the CLI binary as the build script's first argument
@@ -44,8 +48,8 @@ pinned Hub commit, applies the patches, and uses `inir hub build`. The launcher
 and setup load the resulting catalogue first and the official catalogue second.
 Bump both manifests for a family when its package changes. Stop the running shell
 before switching the source checkout or its linked families. The launcher
-resolves a linked user configuration before starting QML so atomic writes
-update the profile and preserve its link.
+resolves a linked user configuration before handing session startup to the
+binary or starting QML, so atomic writes update the profile and preserve its link.
 
 ## Regression checks
 
@@ -56,17 +60,22 @@ node scripts/test-bar-sidebar-routing.mjs
 node scripts/test-iris-calendar.mjs
 node scripts/test-iris-playback-modes.mjs
 node scripts/test-media-playback-modes.mjs
+node scripts/test-charge-limit.mjs
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_bar_breakpoints.qml
 ```
 
-Use the Qt 6 test runner; its path above is the Arch Linux location. The
-2026-11-16 update passed all five local Node checks, 21 Qt breakpoint checks,
-and parsing of the 45 retained or patched QML files. The media check includes
-upstream's live-stream state and the ordinary track's remembered duration.
-An isolated Niri session with qs-rs 0.1.8 loaded all three families, opened
-Material's sidebars, control panel and media popup and iRiS's Today and control
-panels, loaded the 2026/2027 holiday caches, and fetched Open-Meteo weather.
-The matching pinned helpers are inir-cli 0.2.15 and inir-accel 0.1.2.
+Use the Qt 6 test runner; its path above is the Arch Linux location. The charge
+check writes ordinary temporary files, never battery hardware. The media check
+includes upstream's live-stream state and the ordinary track's remembered duration.
+The v3.2.0 checks pass all five local Node checks and 21 Qt breakpoint checks,
+with the retained and patched QML parsed separately. Its pinned helpers are
+qs-rs 0.1.15, inir-cli 0.2.22, inir-accel 0.1.6, and inir-files 0.2.2.
+An isolated Niri session loads all four families, renders the Material week
+strip and iRiS Today lunar dates, opens the Waffle Start menu and NiHiL Apps,
+and fetches Open-Meteo weather. The session launcher preserves an isolated
+profile symlink through actual Qt FileView writes and family switches.
+The selector accepts Escape with the Island desktop open and a 26 MiB PNG
+wallpaper. The sandbox has a private session bus and no hardware control.
 
 For region capture, cold-open the iRiS Island's desktop page with a large PNG
 wallpaper while the screenshot selector is open. The selector should respond to
@@ -77,5 +86,6 @@ image on the clipboard.
 Keep the [multi-monitor safety rules](../AGENTS.md) when changing native window
 routing. Source-level routing checks cover two outputs and swapped sidebar roles.
 The nested Niri smoke test covers startup and representative panel IPC for the
-three families on one output. Primary-monitor changes, physical hotplug,
-suspend/resume, and physical charge-threshold writes need separate verification.
+four families on one output. Primary-monitor changes, physical hotplug,
+suspend/resume, physical charge-threshold writes, and region-drag/pixel/clipboard
+matching need separate verification.
