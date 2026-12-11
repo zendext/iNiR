@@ -35,11 +35,15 @@ install-shell:
 	@printf '{\n  "version": "%s",\n  "commit": "manual",\n  "installed_at": "%s",\n  "installedAt": "%s",\n  "source": "make-install",\n  "repo_path": "",\n  "repoPath": "",\n  "install_mode": "package-managed",\n  "installMode": "package-managed",\n  "update_strategy": "package-manager",\n  "updateStrategy": "package-manager",\n  "package_manager": "manual",\n  "packageManager": "manual",\n  "package_name": "source-install",\n  "packageName": "source-install",\n  "package_update_hint": "sudo make install",\n  "packageUpdateHint": "sudo make install"\n}\n' "$$(cat VERSION)" "$$(date -Iseconds)" "$$(date -Iseconds)" > "$(SHELL_INSTALL_DIR)/version.json"
 
 install-systemd:
-	@mkdir -p $(SYSTEMD_USER_DIR)
-	@sed -e 's|^ExecStart=.*|ExecStart=$(BINDIR)/inir run --session|' \
-		-e 's|^ExecStopPost=-.*|ExecStopPost=-$(BINDIR)/inir cleanup-orphans|' \
-		assets/systemd/inir.service > $(SYSTEMD_USER_DIR)/inir.service
-	@chmod 644 $(SYSTEMD_USER_DIR)/inir.service
+	@mkdir -p "$(SYSTEMD_USER_DIR)"
+	@set -eu; \
+		unit=$$(mktemp "$(SYSTEMD_USER_DIR)/.inir.service.XXXXXX"); \
+		trap 'rm -f "$$unit"' EXIT; \
+		sed -e 's|^ExecStart=.*|ExecStart=$(BINDIR)/inir run --session|' \
+			-e 's|^ExecStopPost=-.*|ExecStopPost=-$(BINDIR)/inir cleanup-orphans|' \
+			assets/systemd/inir.service > "$$unit"; \
+		chmod 644 "$$unit"; \
+		mv -fT -- "$$unit" "$(SYSTEMD_USER_DIR)/inir.service"
 
 install-icon:
 	@install -Dm644 assets/icons/desktop-symbolic.svg $(ICON_DIR)/inir.svg

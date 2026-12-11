@@ -19,6 +19,7 @@ records the earlier runtime checks and original implementation paths.
 | Playback modes | The shared media popup, Material's left media widget, and the iRiS control center and classic medium/large music widgets expose repeat and shuffle when the displayed player supports them. The popup retains upstream's shared timeline and symmetric time labels. See [Audio and media](AUDIO_MEDIA.md#media-players). |
 | Region capture | The selector decodes the frozen frame in the background and enables selection when the preview is ready or fails. Low-compression capture retains upstream's focused-screen/window capture and coordinate scaling. The iRiS Island's desktop banner also loads asynchronously, including when its preloaded image uses a different size. |
 | Hub plugins | Setup and updates preserve every installed plugin, including inactive components and designs. Removal requires an explicit `inir hub remove`; activation is not treated as permission to remove a plugin. |
+| Service installation | `make install-systemd` atomically replaces the exact destination path, so an existing unit symlink cannot truncate its source in the checkout. Repo-linked setup separately owns its unit link and launcher override. |
 
 Upstream provides the maximum CPU/GPU temperature in the bar, per-output Orbit
 corners and sidebar clicks, and repeat/shuffle on the iRiS media card and Island
@@ -61,6 +62,7 @@ node scripts/test-iris-calendar.mjs
 node scripts/test-iris-playback-modes.mjs
 node scripts/test-media-playback-modes.mjs
 node scripts/test-charge-limit.mjs
+python3 scripts/test-service-install.py
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_bar_breakpoints.qml
 ```
 
