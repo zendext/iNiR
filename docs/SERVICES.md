@@ -124,6 +124,70 @@ IpcHandler {
 | `FirstRunExperience` | First-run check; applies a bundled wallpaper, runs `inir welcome` | |
 | `MascotMood` | Mood for the mascot | `mascotMood` |
 
+### Tray icon overrides
+
+`TrayService` bundles monochrome SVGs from `assets/tray-icons/` for these clients:
+
+| App | StatusNotifierItem `Id` | Artwork |
+|---|---|---|
+| Remmina | `remmina-icon` | Monochrome icon |
+| WeChat | `wechat` | Monochrome icon and red-dot notification variant |
+| Feishu / Lark | `lark_status_icon_1` | Monochrome icon and red-dot notification variant |
+
+These defaults resolve paths from the running shell's directory. They work on
+another device without copying per-user SVGs or installing a particular icon
+theme. For a repo-linked installation running this checkout, update and restart:
+
+```bash
+git pull --ff-only
+./scripts/inir restart
+```
+
+A copied installation must also update its installed shell payload. Some clients
+do not re-register their tray entry when the shell restarts; reopen the affected
+client if its icon is missing.
+
+Notifications received while another app is focused select the red-dot artwork.
+Focusing a matching app restores the normal artwork. The pending ids are stored
+in `Persistent.states.trayUnreadApps`, so popup expiry and shell restarts do not
+clear the badge. A native `NeedsAttention` status also selects the red-dot artwork.
+This indicates a notification received since the app was last focused; it does
+not query the client's internal unread conversation count. Desktop notifications
+must be enabled, including notifications for the tested conversation. Lark CLI
+and bot authorization are only needed for sending test messages, not for badges.
+
+For different client ids or personal artwork, `~/.config/inir/tray-icons.json`
+(also reachable through the legacy config symlink) overrides individual defaults:
+
+```json
+{
+  "wechat": {
+    "icon": "/absolute/path/wechat-symbolic.svg",
+    "unreadIcon": "/absolute/path/wechat-unread.svg",
+    "apps": ["wechat", "wechat-universal", "微信"]
+  },
+  "lark_status_icon_1": false
+}
+```
+
+Keys are the client's StatusNotifierItem `Id`. An object replaces that app's
+bundled entry; `false` restores its native icon. `icon` is the normal artwork,
+`unreadIcon` is optional, and `apps` matches notification identities and window
+app ids, defaulting to the tray id. Notifications use their desktop entry when
+present, otherwise their original app name, including localized names such as
+`飞书`; include both notification names and window app ids in `apps`.
+
+The JSON file is watched for edits. Removing an entry or the file restores the
+bundled defaults. Other tray icons keep the ordinary implementation. Colored
+badge SVGs should avoid `symbolic`, `mono`, or similar template markers in their
+filenames so iRiS does not turn the badge black in light mode. Named tray icons
+can also be replaced in the current icon theme's user directory when the client
+uses a separate tray icon name.
+
+Run `QT_QPA_PLATFORM=offscreen qmltestrunner -input tests/tst_tray_icons.qml` to
+check message arrival, focus clearing, localized aliases, relocated asset paths,
+and per-app opt-out behavior.
+
 ## Applications and content
 
 | Service | Purpose | IPC |

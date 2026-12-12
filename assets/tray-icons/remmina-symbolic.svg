@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="2 2 20 20">
+  <title>Remmina monochrome tray icon</title>
+  <g fill="none" stroke="#dedede" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19.8 7.5A9 9 0 0 1 7.5 19.8M4.2 16.5A9 9 0 0 1 16.5 4.2" />
+    <path d="m7.4 6.4 5.3 3.6-5.3 3.6m9.2-3.2L11.3 14l5.3 3.6" />
+  </g>
+</svg>

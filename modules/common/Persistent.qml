@@ -86,6 +86,7 @@ Singleton {
             id: persistentStatesJsonAdapter
 
             property string hyprlandInstanceSignature: ""
+            property list<string> trayUnreadApps: []
 
             property JsonObject ai: JsonObject {
                 property string model: "gemini-2.5-flash"

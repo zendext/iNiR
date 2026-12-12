@@ -9,6 +9,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
 import Quickshell.Wayland
+import "../modules/common/functions/TrayIcons.js" as TrayIcons
 
 Singleton {
     id: root
@@ -32,6 +33,67 @@ Singleton {
     `
 
     property bool smartTray: Config.options?.tray?.filterPassive ?? true
+
+    property var _userIconOverrides: ({})
+    readonly property var _iconOverrides: Object.assign({},
+        TrayIcons.defaults(Quickshell.shellPath("assets/tray-icons")), root._userIconOverrides)
+    property bool _iconOverridesLoaded: false
+
+    function _setUnreadTrayApps(next): void {
+        const current = Persistent.states.trayUnreadApps
+        if (next.length !== current.length || next.some((id, index) => id !== current[index]))
+            Persistent.states.trayUnreadApps = next
+    }
+
+    function _clearFocusedTrayBadges(): void {
+        if (!Persistent.ready || !root._iconOverridesLoaded) return
+        root._setUnreadTrayApps(TrayIcons.afterFocus(root._iconOverrides,
+            Persistent.states.trayUnreadApps, ToplevelManager.activeToplevel?.appId ?? ""))
+    }
+
+    FileView {
+        id: iconOverrideFile
+        path: `${Directories.shellConfig}/tray-icons.json`
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const value = JSON.parse(text())
+                root._userIconOverrides = value && typeof value === "object" && !Array.isArray(value) ? value : ({})
+            } catch (error) {
+                root._userIconOverrides = ({})
+                console.warn("[TrayService] Invalid tray-icons.json:", error)
+            }
+            root._iconOverridesLoaded = true
+            root._clearFocusedTrayBadges()
+        }
+        onLoadFailed: {
+            root._userIconOverrides = ({})
+            root._iconOverridesLoaded = true
+            root._clearFocusedTrayBadges()
+        }
+    }
+
+    Connections {
+        target: Notifications
+        function onNotify(notification): void {
+            if (!Persistent.ready) return
+            root._setUnreadTrayApps(TrayIcons.afterNotification(root._iconOverrides,
+                Persistent.states.trayUnreadApps, notification,
+                ToplevelManager.activeToplevel?.appId ?? ""))
+        }
+    }
+
+    Connections {
+        target: ToplevelManager
+        function onActiveToplevelChanged(): void { root._clearFocusedTrayBadges() }
+    }
+
+    Connections {
+        target: Persistent
+        function onReadyChanged(): void { root._clearFocusedTrayBadges() }
+    }
     
     // Apps that don't implement DBus Activate properly (libappindicator issue)
     // These apps need workarounds: gtk-launch or window focus
@@ -182,6 +244,13 @@ Singleton {
 
     function getSafeIcon(item): string {
         if (!item) return "";
+        const id = String(item.id ?? "");
+        const replacement = root._iconOverrides[id];
+        if (replacement?.icon) {
+            const unread = Persistent.states.trayUnreadApps.includes(id) || item.status === Status.NeedsAttention;
+            const source = String(unread && replacement.unreadIcon ? replacement.unreadIcon : replacement.icon);
+            return source.startsWith("/") ? `file://${source}` : source;
+        }
         // An XEmbed client without an icon of its own reaches us as the proxy's name, which no theme has.
         if (item.icon && !/(^|[\/])xembedsniproxy(\?|$)/.test(String(item.icon))) return item.icon;
         if (item.icon) return Quickshell.iconPath("application-x-executable", true);
