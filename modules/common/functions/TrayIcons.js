@@ -1,5 +1,10 @@
-function defaults(directory) {
+function defaults(directory, bluetoothEnabled = true, bluetoothConnected = false) {
+    let bluetoothIcon = "bluetooth-symbolic.svg";
+    if (!bluetoothEnabled) bluetoothIcon = "bluetooth-disabled-symbolic.svg";
+    else if (bluetoothConnected) bluetoothIcon = "bluetooth-connected-symbolic.svg";
+
     return {
+        blueman: { icon: `${directory}/${bluetoothIcon}` },
         "remmina-icon": { icon: `${directory}/remmina-symbolic.svg` },
         wechat: {
             icon: `${directory}/wechat-symbolic.svg`,

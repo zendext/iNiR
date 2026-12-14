@@ -36,7 +36,8 @@ Singleton {
 
     property var _userIconOverrides: ({})
     readonly property var _iconOverrides: Object.assign({},
-        TrayIcons.defaults(Quickshell.shellPath("assets/tray-icons")), root._userIconOverrides)
+        TrayIcons.defaults(Quickshell.shellPath("assets/tray-icons"), BluetoothStatus.enabled, BluetoothStatus.connected),
+        root._userIconOverrides)
     property bool _iconOverridesLoaded: false
 
     function _setUnreadTrayApps(next): void {

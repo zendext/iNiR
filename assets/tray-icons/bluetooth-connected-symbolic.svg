@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <title>Bluetooth connected monochrome tray icon</title>
+  <path d="m7 7 10 10-5 5V2l5 5L7 17" fill="none" stroke="#dedede" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+  <g fill="#dedede">
+    <circle cx="3" cy="12" r="1.2" />
+    <circle cx="21" cy="12" r="1.2" />
+  </g>
+</svg>

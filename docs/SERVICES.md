@@ -130,9 +130,14 @@ IpcHandler {
 
 | App | StatusNotifierItem `Id` | Artwork |
 |---|---|---|
+| Blueman (Bluetooth) | `blueman` | Monochrome on, connected and disabled icons |
 | Remmina | `remmina-icon` | Monochrome icon |
 | WeChat | `wechat` | Monochrome icon and red-dot notification variant |
 | Feishu / Lark | `lark_status_icon_1` | Monochrome icon and red-dot notification variant |
+
+The Bluetooth artwork follows `BluetoothStatus`: connected devices add two dots,
+and a disabled adapter uses a dimmed, crossed-out glyph. All three variants stay
+monochrome and adapt to light iRiS surfaces like the other symbolic icons.
 
 These defaults resolve paths from the running shell's directory. They work on
 another device without copying per-user SVGs or installing a particular icon
@@ -184,9 +189,9 @@ filenames so iRiS does not turn the badge black in light mode. Named tray icons
 can also be replaced in the current icon theme's user directory when the client
 uses a separate tray icon name.
 
-Run `QT_QPA_PLATFORM=offscreen qmltestrunner -input tests/tst_tray_icons.qml` to
+Run `QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_tray_icons.qml` to
 check message arrival, focus clearing, localized aliases, relocated asset paths,
-and per-app opt-out behavior.
+Bluetooth states, and per-app opt-out behavior.
 
 ## Applications and content
 

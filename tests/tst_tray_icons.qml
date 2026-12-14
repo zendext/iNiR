@@ -51,11 +51,30 @@ TestCase {
 
     function test_bundled_icons_work_from_another_checkout() {
         const bundled = TrayIcons.defaults("/another/device/iNiR/assets/tray-icons")
+        compare(bundled.blueman.icon, "/another/device/iNiR/assets/tray-icons/bluetooth-symbolic.svg")
         compare(bundled["remmina-icon"].icon, "/another/device/iNiR/assets/tray-icons/remmina-symbolic.svg")
         compare(bundled.wechat.unreadIcon, "/another/device/iNiR/assets/tray-icons/wechat-unread.svg")
         compare(bundled.lark_status_icon_1.unreadIcon, "/another/device/iNiR/assets/tray-icons/feishu-unread.svg")
         compare(TrayIcons.afterNotification(bundled, [], { appName: "飞书" }, "anki"), ["lark_status_icon_1"])
         compare(TrayIcons.afterNotification(bundled, [], { appName: "WeChat" }, "anki"), ["wechat"])
+    }
+
+    function test_bluetooth_states_data() {
+        return [
+            { tag: "on", enabled: true, connected: false, icon: "bluetooth-symbolic.svg" },
+            { tag: "connected", enabled: true, connected: true, icon: "bluetooth-connected-symbolic.svg" },
+            { tag: "off", enabled: false, connected: false, icon: "bluetooth-disabled-symbolic.svg" },
+            { tag: "powering-off", enabled: false, connected: true, icon: "bluetooth-disabled-symbolic.svg" }
+        ]
+    }
+
+    function test_bluetooth_states(data) {
+        const directory = Qt.resolvedUrl("../assets/tray-icons").toString()
+        const bundled = TrayIcons.defaults(directory, data.enabled, data.connected)
+        compare(bundled.blueman.icon, `${directory}/${data.icon}`)
+        artwork.source = bundled.blueman.icon
+        tryCompare(artwork, "status", Image.Ready)
+        compare(TrayIcons.afterNotification(bundled, [], { appName: "blueman" }, "anki"), [])
     }
 
     function test_all_bundled_artwork_loads() {
