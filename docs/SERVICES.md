@@ -132,6 +132,8 @@ IpcHandler {
 |---|---|---|
 | Blueman (Bluetooth) | `blueman` | Monochrome on, connected and disabled icons |
 | Remmina | `remmina-icon` | Monochrome icon |
+| Orca | `Orca_status_icon_1` | Monochrome icon |
+| Telegram Desktop | `TelegramDesktop` | Monochrome icon |
 | WeChat | `wechat` | Monochrome icon and red-dot notification variant |
 | Feishu / Lark | `lark_status_icon_1` | Monochrome icon and red-dot notification variant |
 

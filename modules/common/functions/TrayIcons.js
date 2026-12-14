@@ -6,6 +6,8 @@ function defaults(directory, bluetoothEnabled = true, bluetoothConnected = false
     return {
         blueman: { icon: `${directory}/${bluetoothIcon}` },
         "remmina-icon": { icon: `${directory}/remmina-symbolic.svg` },
+        Orca_status_icon_1: { icon: `${directory}/orca-symbolic.svg` },
+        TelegramDesktop: { icon: `${directory}/telegram-symbolic.svg` },
         wechat: {
             icon: `${directory}/wechat-symbolic.svg`,
             unreadIcon: `${directory}/wechat-unread.svg`,
