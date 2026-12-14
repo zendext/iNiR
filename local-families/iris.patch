@@ -1,3 +1,107 @@
+diff --git a/families/iris/IrisConfigSchema.qml b/families/iris/IrisConfigSchema.qml
+index 2a519c9016e0724b0e954475e46b911b143be358..0911f2223740b902ef637ceff380af98eb51c5bd 100644
+--- a/families/iris/IrisConfigSchema.qml
++++ b/families/iris/IrisConfigSchema.qml
+@@ -314,6 +314,7 @@ JsonObject {
+         property list<string> fullStart: ["workspaces", "window"]
+         property list<string> fullCenter: ["island"]
+         property list<string> fullEnd: ["tray", "notifications", "sound", "controls"]
++        property list<var> podOverrides: [] // { output: connector name, hidden: ["start", "center", "end"] }
+         // The arrangement a preset replaced, so Custom brings it back.
+         property JsonObject custom: JsonObject {
+             property list<string> start: []
+diff --git a/families/iris/bar/IrisBar.qml b/families/iris/bar/IrisBar.qml
+index 4b64878621a8fb7b74455afaf19e3da58da9fc1b..47f896d61c475e56cfe19a19465eacff2bcc5ea7 100644
+--- a/families/iris/bar/IrisBar.qml
++++ b/families/iris/bar/IrisBar.qml
+@@ -1225,11 +1225,15 @@ Scope {
+                     function release(): void { heldWidth = liveWidth; heldHeight = liveHeight }
+                     onLiveWidthChanged: heldWidth = canvasHover.hovered ? Math.max(heldWidth, liveWidth) : liveWidth
+                     onLiveHeightChanged: heldHeight = canvasHover.hovered ? Math.max(heldHeight, liveHeight) : liveHeight
+-                    width: Math.max(liveWidth, heldWidth)
+-                    height: Math.max(liveHeight, heldHeight)
+-                    x: !windowLoader.loadedVertical ? islandLoader.x + (islandLoader.width - width) / 2
++                    // With output overrides, use the three group hit areas instead of catching the whole edge.
++                    readonly property var centerPod: islandLoader.item?.filteredPods ? islandLoader.item.podCenterArea : null
++                    width: centerPod ? centerPod.width : Math.max(liveWidth, heldWidth)
++                    height: centerPod ? centerPod.height : Math.max(liveHeight, heldHeight)
++                    x: centerPod ? islandLoader.x + centerPod.x
++                        : !windowLoader.loadedVertical ? islandLoader.x + (islandLoader.width - width) / 2
+                         : windowLoader.loadedEdge === "right" ? islandLoader.x + islandLoader.width - width : islandLoader.x
+-                    y: windowLoader.loadedVertical ? islandLoader.y + (islandLoader.height - height) / 2
++                    y: centerPod ? islandLoader.y + centerPod.y
++                        : windowLoader.loadedVertical ? islandLoader.y + (islandLoader.height - height) / 2
+                         : windowLoader.loadedBottom ? islandLoader.y + islandLoader.height - height : islandLoader.y
+                 }
+                 Item {
+@@ -1422,6 +1426,7 @@ Scope {
+                     sourceComponent: IrisIsland {
+                         id: island
+                         targetScreen: barWindow.screen
++                        customizingHere: barWindow.editHere
+                         onPieceActivated: (slot, kind, rect) => stage.activate(slot, kind, rect)
+                         pointerHeld: islandInput.holding
+                         availableWidth: (windowLoader.loadedVertical ? barWindow.height : barWindow.width) - (IrisFrame.band + root.outerMargin) * 2
+diff --git a/families/iris/bar/IrisIsland.qml b/families/iris/bar/IrisIsland.qml
+index fc4d495410bdfd6b31b447cbdd25af55cb1de532..10ae50f848d8ac930fd8274c27673c0174bf819e 100644
+--- a/families/iris/bar/IrisIsland.qml
++++ b/families/iris/bar/IrisIsland.qml
+@@ -850,6 +850,15 @@ Item {
+     // Pods: the spanning bar without a strip: its start, the Island and its end are three bodies on one line, melting
+     // into each other only where they come close (a wide activity).
+     readonly property bool pods: root.layout === "pods" && !root.vertical
++    property bool customizingHere: false
++    readonly property var hiddenPodIndexes: {
++        const name = root.targetScreen?.name
++        if (!root.pods || root.customizingHere || !name) return []
++        const rule = Array.from(root.options?.podOverrides ?? []).find(entry => entry?.output === name)
++        const groups = ["start", "center", "end"]
++        return Array.from(rule?.hidden ?? []).map(zone => groups.indexOf(zone)).filter(index => index >= 0)
++    }
++    readonly property bool filteredPods: root.hiddenPodIndexes.length > 0
+     readonly property bool fullWidth: root.layout === "full" || root.menubar || root.pods
+     // Corner: Left or Right across an edge, docked in that corner and filleted into both walls when welded. Its
+     // bubbles rest on the inner side; the room the item keeps on the wall side is handed back (IrisBar places it).
+@@ -875,14 +884,16 @@ Item {
+         : Qt.rect(0, 0, 0, 0)
+     function zoneArea(rect: rect): rect {
+         void (root.x + root.y + chassis.x + chassis.y + barZones.x + barZones.y)
+-        if (!root.menubar || rect.width <= 0 || rect.height <= 0) return Qt.rect(0, 0, 0, 0)
++        if (!(root.menubar || root.filteredPods) || rect.width <= 0 || rect.height <= 0) return Qt.rect(0, 0, 0, 0)
+         const at = barZones.mapToItem(root, rect.x, rect.y)
+         return Qt.rect(at.x, at.y, rect.width, rect.height)
+     }
+     readonly property rect menuStartArea: root.zoneArea(barZones.startArea)
++    readonly property rect podCenterArea: root.zoneArea(barZones.centerArea)
+     readonly property rect menuEndArea: root.zoneArea(barZones.endArea)
+     readonly property bool zoned: root.fullWidth
+-    readonly property bool heartShown: !root.zoned || root.compactMode !== "idle" || !barZones.hasTime
++    readonly property bool heartShown: (!root.filteredPods || barZones.entries.some(list => list.includes("island")))
++        && (!root.zoned || root.compactMode !== "idle" || !barZones.hasTime)
+     readonly property real heartTarget: !root.heartShown ? 0
+         : Math.max(root.compactFloor, Math.min(root.compactCeiling, root.compactContentWidth + Math.round(29 * root.d * root.breathing)))
+     readonly property alias heartLength: heartSpring.value
+diff --git a/families/iris/bar/island/IslandBarZones.qml b/families/iris/bar/island/IslandBarZones.qml
+index af33daf6c49fadb65c7811697352a43c9f6814ab..4fd3e0c34d7e2fbdf009135eb87be8fc942b7b27 100644
+--- a/families/iris/bar/island/IslandBarZones.qml
++++ b/families/iris/bar/island/IslandBarZones.qml
+@@ -93,6 +93,8 @@ Item {
+             return true
+         }).filter((kind, i, list) => kind !== "|" || (i > 0 && i < list.length - 1 && list[i - 1] !== "|")))
+         if (!seen.includes("island")) out[1].unshift("island")
++        // Filter the finished groups so carried pieces and the fallback Island cannot reappear elsewhere.
++        for (const index of zones.island.hiddenPodIndexes) out[index] = []
+         return out
+     }
+     readonly property bool hasTime: zones.entries.some(list => list.includes("time"))
+@@ -160,6 +162,7 @@ Item {
+     readonly property real startEnd: zones.endInset + zones.alongOf(startGroup)
+     readonly property real endStart: zones.length - zones.endInset - zones.alongOf(endGroup)
+     readonly property rect startArea: Qt.rect(startGroup.x, startGroup.y, startGroup.width, startGroup.height)
++    readonly property rect centerArea: Qt.rect(centerGroup.x, centerGroup.y, centerGroup.width, centerGroup.height)
+     readonly property rect endArea: Qt.rect(endGroup.x, endGroup.y, endGroup.width, endGroup.height)
+ 
+     component Group: Grid {
 diff --git a/families/iris/bar/island/IslandDesktopPage.qml b/families/iris/bar/island/IslandDesktopPage.qml
 index f4fb2c812aa6312f27238a6d69b72ace3e23ca81..c5dd1aa96dd969534545a3ddae0b52c32daf3d1a 100644
 --- a/families/iris/bar/island/IslandDesktopPage.qml
@@ -134,21 +238,23 @@ index 97dc301855c0ca77d5e45ababcbf2a637d83dec0..34c0d51cf4682126cd8dd1c370367c2c
      }
  }
 diff --git a/families/iris/hub.json b/families/iris/hub.json
-index fbef5ba9ab7be4ef99604642aaf8d052167763a6..22a13348acbe23854cda6e00cd0405873fdfa3ad 100644
+index fbef5ba9ab7be4ef99604642aaf8d052167763a6..29ecdcda0ca164c9cc04a3e96bed052928af132d 100644
 --- a/families/iris/hub.json
 +++ b/families/iris/hub.json
-@@ -1,7 +1,8 @@
+@@ -1,7 +1,10 @@
  {
    "$schema": "../../schema/hub.schema.json",
 -  "version": "2.33.162",
-+  "version": "2.33.1162",
++  "version": "2.33.1165",
    "changes": {
++    "2.33.1165": ["Choose visible Pods zones per screen in Island settings."],
++    "2.33.1163": ["Hide selected Pods groups on individual outputs with iris.bar.podOverrides."],
 +    "2.33.1162": ["Preserve the downstream iNiR customizations on iNiR 3.2.0, including asynchronous Island wallpaper loading."],
      "2.33.162": [
        "The bar arranges in place: tap a piece to add it or take it away, carry it along the bar to move it",
        "A network traffic piece shows upload and download rates on the bar",
 diff --git a/families/iris/plugin.json b/families/iris/plugin.json
-index 6fdd251b826d7d829efe615febe4384974db9610..7db4466a72653ae63d6b467de36f6e510a1dc1ac 100644
+index 6fdd251b826d7d829efe615febe4384974db9610..3874e1359eaa14042def3f39f8e41550a0513f40 100644
 --- a/families/iris/plugin.json
 +++ b/families/iris/plugin.json
 @@ -5,7 +5,7 @@
@@ -156,10 +262,147 @@ index 6fdd251b826d7d829efe615febe4384974db9610..7db4466a72653ae63d6b467de36f6e51
    "tagline": "Island, pieces and a Dock on any edge.",
    "icon": "visibility",
 -  "version": "2.33.162",
-+  "version": "2.33.1162",
++  "version": "2.33.1165",
    "provides": "modules/iris",
    "wears": ["iris.appearance.design"],
    "parts": {
+diff --git a/families/iris/settings/IrisOptions.qml b/families/iris/settings/IrisOptions.qml
+index 2183530449c81422cc24541d6ff5077873244b3c..bb4895df826fe668d93b9b390fdcc82367ab68d6 100644
+--- a/families/iris/settings/IrisOptions.qml
++++ b/families/iris/settings/IrisOptions.qml
+@@ -1410,6 +1410,11 @@ QtObject {
+             summary: () => { const count = root.barZones().reduce((sum, zone) => sum + zone.filter(id => id !== "|").length, 0); return count === 1 ? Translation.tr("1 piece") : Translation.tr("%1 pieces").arg(count) },
+             choices: root.barZoneChoices, groups: IrisPieces.barGroups, fixed: ["island"], why: id => root.barPieceWhy(id), tonal: () => root.barTonal(),
+             keywords: ["zones", "pieces", "order", "move", "drag", "start", "centre", "center", "end", "left", "right", "middle", "modules", "widgets", "zonas", "piezas", "orden", "mover"] },
++        { section: "bar", group: "Bar", label: "Zones per screen", description: "Choose which Pods zones appear on each screen.",
++            showIf: () => Config.options?.iris?.bar?.layout === "pods" && root.islandZoned(),
++            path: "iris.bar.podOverrides", fallback: [], kind: "list", view: Qt.resolvedUrl("IrisPodScreens.qml"),
++            summary: () => (Config.options?.iris?.bar?.podOverrides?.length ?? 0) > 0 ? Translation.tr("Custom") : Translation.tr("Default"),
++            keywords: ["pods", "zones", "screen", "monitor", "output", "visibility", "hide"] },
+         { section: "bar", group: "Bar", showIf: () => String(Config.options?.iris?.bar?.layout ?? "island") === "full",
+             label: "Visualizer", path: "iris.bar.spectrum", kind: "choice", fallback: "off",
+             choices: [{label:"Off",value:"off"},{label:"Bars",value:"bars"},{label:"Wave",value:"wave"},{label:"Organic",value:"organic"}] },
+diff --git a/families/iris/settings/IrisPodScreens.qml b/families/iris/settings/IrisPodScreens.qml
+new file mode 100644
+index 0000000000000000000000000000000000000000..aa33e942b8f07291d943a9a40a38e5a7e89fa9e0
+--- /dev/null
++++ b/families/iris/settings/IrisPodScreens.qml
+@@ -0,0 +1,103 @@
++pragma ComponentBehavior: Bound
++
++import QtQuick
++import QtQuick.Layouts
++import Quickshell
++import qs.services
++import qs.modules.common
++import qs.modules.common.widgets
++import qs.modules.iris.components
++import qs.modules.iris.style
++
++Column {
++    id: root
++    property var spec: ({})
++    readonly property real d: IrisStyle.settingsDensity
++    readonly property var rules: IrisOptions.plain(Config.options?.iris?.bar?.podOverrides ?? [])
++    spacing: Math.round(12 * root.d)
++
++    // Edit only this connector. Other outputs may be disconnected.
++    function toggledRules(output: string, zone: string): var {
++        const next = root.rules.slice()
++        const index = next.findIndex(rule => rule?.output === output)
++        const hidden = Array.from(next[index]?.hidden ?? [])
++        const at = hidden.indexOf(zone)
++        if (at < 0) hidden.push(zone)
++        else hidden.splice(at, 1)
++        if (hidden.length === 0) next.splice(index, 1)
++        else if (index < 0) next.push({ output, hidden })
++        else next[index] = Object.assign({}, next[index], { hidden })
++        return next
++    }
++
++    Repeater {
++        model: Quickshell.screens
++        delegate: GridLayout {
++            id: screenRow
++            required property var modelData
++            readonly property string connector: screenRow.modelData?.name ?? ""
++            readonly property var output: CompositorConfig.outputs.find(out => out.name === screenRow.connector)
++            readonly property string title: CompositorConfig.builtIn(screenRow.modelData) ? Translation.tr("Built-in display")
++                : screenRow.output?.model?.trim() || CompositorConfig.screenName(screenRow.output) || screenRow.connector
++            readonly property var hidden: root.rules.find(rule => rule?.output === screenRow.connector)?.hidden ?? []
++            readonly property bool onScreen: ShellLayoutController.outputEnabled(Config.options?.iris?.bar?.screenList, screenRow.connector)
++            width: root.width
++            columns: width >= Math.round(480 * root.d) ? 2 : 1
++            columnSpacing: Math.round(12 * root.d)
++            rowSpacing: Math.round(6 * root.d)
++
++            RowLayout {
++                Layout.fillWidth: true
++                spacing: Math.round(10 * root.d)
++                MaterialSymbol {
++                    text: screenRow.modelData?.height > screenRow.modelData?.width ? "crop_portrait" : "crop_landscape"
++                    iconSize: Math.round(24 * root.d)
++                    color: IrisStyle.subtext
++                }
++                ColumnLayout {
++                    Layout.fillWidth: true
++                    spacing: 0
++                    IrisText {
++                        Layout.fillWidth: true
++                        text: screenRow.title
++                        font.pixelSize: IrisStyle.typeBody
++                        font.weight: IrisStyle.weight(Font.DemiBold)
++                        elide: Text.ElideRight
++                    }
++                    IrisText {
++                        Layout.fillWidth: true
++                        visible: screenRow.title !== screenRow.connector || !screenRow.onScreen
++                        text: screenRow.onScreen ? screenRow.connector : screenRow.connector + " · " + Translation.tr("Island hidden")
++                        color: IrisStyle.subtext
++                        font.pixelSize: IrisStyle.typeMeta
++                        elide: Text.ElideRight
++                    }
++                }
++            }
++            Flow {
++                Layout.fillWidth: screenRow.columns === 1
++                Layout.preferredWidth: screenRow.columns === 1 ? 0 : implicitWidth
++                enabled: screenRow.onScreen
++                opacity: enabled ? 1 : 0.45
++                spacing: Math.round(6 * root.d)
++                Repeater {
++                    model: ["start", "center", "end"]
++                    delegate: IrisChip {
++                        required property string modelData
++                        required property int index
++                        label: Translation.tr(["Left", "Centre", "Right"][index])
++                        selected: !screenRow.hidden.includes(modelData)
++                        emphasized: selected
++                        colBackgroundToggled: colBackground
++                        colBackgroundToggledHover: colBackgroundHover
++                        glyph: selected ? "check" : "visibility_off"
++                        Accessible.role: Accessible.CheckBox
++                        Accessible.checkable: true
++                        Accessible.name: screenRow.connector + " " + label
++                        onClicked: IrisOptions.commit(root.spec, root.toggledRules(screenRow.connector, modelData))
++                    }
++                }
++            }
++        }
++    }
++}
+diff --git a/families/iris/settings/qmldir b/families/iris/settings/qmldir
+index 170d3bbe47ae562883226967857663024248ede6..5c32401532b19df10fedece39c3d9113b1e5575f 100644
+--- a/families/iris/settings/qmldir
++++ b/families/iris/settings/qmldir
+@@ -36,6 +36,7 @@ IrisHubPage 1.0 IrisHubPage.qml
+ IrisNotificationApps 1.0 IrisNotificationApps.qml
+ IrisOrderedPieces 1.0 IrisOrderedPieces.qml
+ IrisBarArrangement 1.0 IrisBarArrangement.qml
++IrisPodScreens 1.0 IrisPodScreens.qml
+ IrisSoundApps 1.0 IrisSoundApps.qml
+ IrisSoundDevices 1.0 IrisSoundDevices.qml
+ IrisThemeClock 1.0 IrisThemeClock.qml
 diff --git a/families/iris/sidebar/IrisSidebarSection.qml b/families/iris/sidebar/IrisSidebarSection.qml
 index 7d52e4f4b083f828fc4ce68fb06f70271b2790a5..a6bc3e3dcd7ec7b386172d392507fcf3e0ae53cc 100644
 --- a/families/iris/sidebar/IrisSidebarSection.qml
@@ -269,6 +512,32 @@ index 7d52e4f4b083f828fc4ce68fb06f70271b2790a5..a6bc3e3dcd7ec7b386172d392507fcf3
              EmptyLabel { visible: calendar.entries.length === 0 && !calendar.composing; text: Translation.tr("Nothing scheduled for this day.") }
              // A departures board: the next thing today on a band in the accent with how long until it, then each
              // entry with its colour, its name and, today, how far off it is.
+diff --git a/families/iris/translations/en_US.json b/families/iris/translations/en_US.json
+index d1fda25fb8904bc65287496859af14fb2db6629c..84f0110c661de0ba09853e63d3b17eb91d1507cb 100644
+--- a/families/iris/translations/en_US.json
++++ b/families/iris/translations/en_US.json
+@@ -1,4 +1,8 @@
+ {
++  "Zones per screen": "Zones per screen",
++  "Choose which Pods zones appear on each screen.": "Choose which Pods zones appear on each screen.",
++  "Built-in display": "Built-in display",
++  "Island hidden": "Island hidden",
+   "Carry each piece along the bar itself; drag one off it, or press its badge, to take it away.": "Carry each piece along the bar itself; drag one off it, or press its badge, to take it away.",
+   "Arrange on the bar": "Arrange on the bar",
+   "%1 pieces on the bar. Tap one to add it or take it away; carry one along the bar to move it.": "%1 pieces on the bar. Tap one to add it or take it away; carry one along the bar to move it.",
+diff --git a/families/iris/translations/zh_CN.json b/families/iris/translations/zh_CN.json
+index 70172f3dce567275ef4164815e0dbb6b0b02c166..7d4a16695db42eb33f5719401ce18cb9cf5555b4 100644
+--- a/families/iris/translations/zh_CN.json
++++ b/families/iris/translations/zh_CN.json
+@@ -1,4 +1,8 @@
+ {
++  "Zones per screen": "各屏幕显示区域",
++  "Choose which Pods zones appear on each screen.": "选择每块屏幕上显示的 Pods 区域。",
++  "Built-in display": "内置显示器",
++  "Island hidden": "岛屿已隐藏",
+   "Arrange on the bar": "在栏上排列",
+   "Carry each piece along the bar itself; drag one off it, or press its badge, to take it away.": "沿栏拖动各组件即可移动。将组件拖出栏外，或点击其徽标，即可移除。",
+   "%1 pieces on the bar. Tap one to add it or take it away; carry one along the bar to move it.": "栏上有 %1 个部件。点按一个即可添加或移除；沿栏拖动即可移动。",
 diff --git a/families/iris/widgets/IrisCalendarFace.qml b/families/iris/widgets/IrisCalendarFace.qml
 index 0f56a1845a1cb8d7e72cfff818fe9029929dcb21..a528f27f2a81a8b04ac080ccb57c7188d867edea 100644
 --- a/families/iris/widgets/IrisCalendarFace.qml

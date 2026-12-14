@@ -27,3 +27,39 @@ The welcome wizard lets you choose a family and configure its layout.
 Material is the default for a reason, but nobody is keeping score.
 
 Each family opens Settings a little differently. See [Settings](CONFIG_SYSTEM.md).
+
+## iRiS Pods on multiple screens (local)
+
+With **Pods** on the top or bottom edge, open **Settings → Island → Bar**.
+Under **Zones**, **Zones per screen** lists the connected screens and their
+connectors. Select **Left**, **Centre** and **Right** independently. Changes
+apply immediately. To keep just the left group and the Island on a portrait
+screen with the default arrangement, turn off **Right** on that screen.
+
+Prism and Classic share these settings. Undo reverses edits. The row's reset
+control restores all zones on all screens, including disconnected ones.
+Changing layout or unplugging a display keeps its rules. If a screen's
+controls are dimmed, check **Displays → Island on**.
+
+The same setting is stored under `iris.bar` as `podOverrides`. For example,
+the following rule hides the right group on `HDMI-A-1`.
+
+```json
+{
+    "podOverrides": [
+        { "output": "HDMI-A-1", "hidden": ["end"] }
+    ]
+}
+```
+
+Use one entry per output. `start`, `center` and `end` mean left, middle and
+right. The rule follows the connector, regardless of focus or which screen
+is primary. Removing the entry restores the shared layout on that output.
+The default is an empty list. Other layouts and unlisted outputs keep all
+their configured groups.
+
+Customize shows the shared arrangement on the screen being edited. Leaving
+Customize reapplies the filter. A hidden group also hides any pieces the
+Island gathered into it, including the clock if you moved it to that group.
+The remaining groups still reserve the bar edge for tiled windows. To choose
+where the entire Island appears, use `iris.bar.screenList`.

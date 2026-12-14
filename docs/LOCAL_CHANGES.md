@@ -12,6 +12,7 @@ records the earlier runtime checks and original implementation paths.
 | Battery | The shared battery service applies start and stop thresholds on supported hardware. Material carries Android and Classic quick toggles. iRiS uses its upstream charge-limit settings, and the start threshold comes from `battery.chargeLimit.startThreshold`. |
 | Chinese calendar | Material's calendar and week strip and the iRiS Today card and classic calendar widget use the shared lunar calendar and yearly holiday cache. See [Calendar](CALENDAR.md#chinese-calendar-local-customization). |
 | Compact screens | The standard Material bar hides media, weather, clock, utilities, and battery on outputs at most 1800 logical pixels wide. The tray keeps its existing policy. |
+| iRiS Pods | [Per-output group visibility](PANEL_FAMILIES.md#iris-pods-on-multiple-screens-local) in Island → Bar → Zones per screen, stored in `iris.bar.podOverrides`. The shared arrangement stays editable and the remaining groups keep their own input areas. |
 | Tray artwork | Bundled monochrome Blueman, Remmina, Orca, Telegram, WeChat and Feishu icons work without per-user files or a particular icon theme. Bluetooth keeps distinct on, connected and disabled artwork. WeChat, Feishu and Telegram notifications select a red-dot SVG until the app is focused; matching preserves localized names, and badges persist across shell restarts. Per-user overrides remain available. See [Tray icon overrides](SERVICES.md#tray-icon-overrides). |
 | Volume keys | The default sink changes in one-percent steps. |
 | Wallpaper settings | Material and Waffle settings prefer the focused output, then the configured primary output. The Material quick picker displays directory names. |
@@ -31,7 +32,7 @@ page. The fork uses those implementations.
 iNiR 3.x loads Material, iRiS, Waffle, and NiHiL from the Hub. The
 [patches](../local-families) apply to the release-compatible Hub revision in
 [`upstream-revision`](../local-families/upstream-revision): `b71ca4d5`, published
-before v3.2.0. The catalogue uses versions 2.36.1030 (Material), 2.33.1162 (iRiS),
+before v3.2.0. The catalogue uses versions 2.36.1030 (Material), 2.33.1165 (iRiS),
 2.34.1045 (Waffle), and 4.9.1004 (NiHiL), based on upstream 2.36.30, 2.33.162,
 2.34.45, and 4.9.4. NiHiL has no behavior changes; its version keeps the matching
 release selected. Later Hub snapshots require base types absent in v3.2.0, so
@@ -53,6 +54,37 @@ before switching the source checkout or its linked families. The launcher
 resolves a linked user configuration before handing session startup to the
 binary or starting QML, so atomic writes update the profile and preserve its link.
 
+## Tracking the Pods patch
+
+On a narrow portrait output, a long tray can crowd the center Island. Keep
+the shared arrangement and select groups per connector in the machine profile.
+[iNiR #154](https://github.com/snowarch/iNiR/issues/154) covers whole surfaces,
+[Hub #8](https://github.com/snowarch/inir-hub/issues/8) covers hidden bubble
+geometry and [Hub #9](https://github.com/snowarch/inir-hub/issues/9) covers
+desktop widgets. None tracks Pods group visibility.
+
+When updating the Hub pin, review `families/iris/IrisConfigSchema.qml`,
+`bar/island/IslandBarZones.qml` (normalized groups and fallback Island),
+`bar/IrisIsland.qml` (heart and painted shapes) and `bar/IrisBar.qml`
+(input regions and Customize). In `settings/IrisOptions.qml`, keep the
+`IrisPodScreens.qml` list after Zones. Check its registration in `settings/qmldir`
+and its English and Chinese strings. Compare Hub `main` and `prerelease` with
+the pin. The builder runs the Pods check on the patched family before publishing
+the local catalogue when the bundled qs-rs runtime is installed. Set `QS_BIN`
+to an alternate runtime's absolute path if needed. The check reads a fixture
+through the real JSON adapter and exercises edits and grouping offscreen.
+It does not render Settings or exercise the compositor's input regions.
+
+Check the row in both Prism and Classic. Toggle individual zones, undo,
+reset and check the saved configuration. Switch away from horizontal Pods
+and back. Check two outputs with the same layout, a long tray and extra pieces.
+Only the selected output should lose its end group, background and hit area.
+Check the remaining controls and Customize, then reconnect the display,
+switch primary and test each screen alone. The rule follows the output name.
+When a compatible upstream release supports the same behavior, migrate the
+profile rules, remove only the Pods hunks from `local-families/iris.patch`,
+and rerun those checks against the upstream implementation.
+
 ## Regression checks
 
 Run these against a checkout with the downstream families installed:
@@ -61,6 +93,7 @@ Run these against a checkout with the downstream families installed:
 node scripts/test-bar-sidebar-routing.mjs
 node scripts/test-iris-calendar.mjs
 node scripts/test-iris-playback-modes.mjs
+python3 scripts/test-iris-pods.py
 node scripts/test-media-playback-modes.mjs
 node scripts/test-charge-limit.mjs
 python3 scripts/test-service-install.py
