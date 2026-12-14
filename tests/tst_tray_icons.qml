@@ -53,10 +53,30 @@ TestCase {
         const bundled = TrayIcons.defaults("/another/device/iNiR/assets/tray-icons")
         compare(bundled.blueman.icon, "/another/device/iNiR/assets/tray-icons/bluetooth-symbolic.svg")
         compare(bundled["remmina-icon"].icon, "/another/device/iNiR/assets/tray-icons/remmina-symbolic.svg")
+        compare(bundled.TelegramDesktop.unreadIcon, "/another/device/iNiR/assets/tray-icons/telegram-unread.svg")
         compare(bundled.wechat.unreadIcon, "/another/device/iNiR/assets/tray-icons/wechat-unread.svg")
         compare(bundled.lark_status_icon_1.unreadIcon, "/another/device/iNiR/assets/tray-icons/feishu-unread.svg")
         compare(TrayIcons.afterNotification(bundled, [], { appName: "飞书" }, "anki"), ["lark_status_icon_1"])
         compare(TrayIcons.afterNotification(bundled, [], { appName: "WeChat" }, "anki"), ["wechat"])
+    }
+
+    function test_telegram_notification_and_focus_data() {
+        return [
+            { tag: "app-name", notification: { appName: "Telegram", desktopEntry: "" }, windowApp: "org.telegram.desktop" },
+            { tag: "desktop-app-name", notification: { appName: "Telegram Desktop" }, windowApp: "TelegramDesktop" },
+            { tag: "desktop-entry", notification: { appName: "Chat", desktopEntry: "org.telegram.desktop" }, windowApp: "telegram-desktop" },
+            { tag: "desktop-file", notification: { appName: "Chat", desktopEntry: "org.telegram.desktop.desktop" }, windowApp: "org.telegram.desktop" }
+        ]
+    }
+
+    function test_telegram_notification_and_focus(data) {
+        const bundled = TrayIcons.defaults("/assets/tray-icons")
+        const pending = TrayIcons.afterNotification(bundled, ["wechat"], data.notification, "anki")
+        compare(pending, ["wechat", "TelegramDesktop"])
+        compare(TrayIcons.afterNotification(bundled, pending, data.notification, "anki"), pending)
+        compare(TrayIcons.afterFocus(bundled, pending, "anki"), pending)
+        compare(TrayIcons.afterFocus(bundled, pending, data.windowApp), ["wechat"])
+        compare(TrayIcons.afterNotification(bundled, ["wechat"], data.notification, data.windowApp), ["wechat"])
     }
 
     function test_bluetooth_states_data() {

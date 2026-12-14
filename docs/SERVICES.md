@@ -133,7 +133,7 @@ IpcHandler {
 | Blueman (Bluetooth) | `blueman` | Monochrome on, connected and disabled icons |
 | Remmina | `remmina-icon` | Monochrome icon |
 | Orca | `Orca_status_icon_1` | Monochrome icon |
-| Telegram Desktop | `TelegramDesktop` | Monochrome icon |
+| Telegram Desktop | `TelegramDesktop` | Monochrome icon and red-dot notification variant |
 | WeChat | `wechat` | Monochrome icon and red-dot notification variant |
 | Feishu / Lark | `lark_status_icon_1` | Monochrome icon and red-dot notification variant |
 
@@ -154,7 +154,8 @@ A copied installation must also update its installed shell payload. Some clients
 do not re-register their tray entry when the shell restarts; reopen the affected
 client if its icon is missing.
 
-Notifications received while another app is focused select the red-dot artwork.
+For WeChat, Feishu / Lark, and Telegram, notifications received while another app
+is focused select the red-dot artwork.
 Focusing a matching app restores the normal artwork. The pending ids are stored
 in `Persistent.states.trayUnreadApps`, so popup expiry and shell restarts do not
 clear the badge. A native `NeedsAttention` status also selects the red-dot artwork.
@@ -162,6 +163,11 @@ This indicates a notification received since the app was last focused; it does
 not query the client's internal unread conversation count. Desktop notifications
 must be enabled, including notifications for the tested conversation. Lark CLI
 and bot authorization are only needed for sending test messages, not for badges.
+
+Telegram matches notifications named `Telegram` or `Telegram Desktop`, the
+`org.telegram.desktop` desktop entry, and the corresponding desktop file name.
+Focusing a window identified as `org.telegram.desktop`, `TelegramDesktop`, or
+`telegram-desktop` clears its pending badge.
 
 For different client ids or personal artwork, `~/.config/inir/tray-icons.json`
 (also reachable through the legacy config symlink) overrides individual defaults:
