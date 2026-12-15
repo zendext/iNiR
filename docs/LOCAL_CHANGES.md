@@ -21,6 +21,7 @@ records the earlier runtime checks and original implementation paths.
 | Playback modes | The shared media popup, Material's left media widget, and the iRiS control center and classic medium/large music widgets expose repeat and shuffle when the displayed player supports them. The popup retains upstream's shared timeline and symmetric time labels. See [Audio and media](AUDIO_MEDIA.md#media-players). |
 | Region capture | The selector decodes the frozen frame in the background and enables selection when the preview is ready or fails. Low-compression capture retains upstream's focused-screen/window capture and coordinate scaling. The iRiS Island's desktop banner also loads asynchronously, including when its preloaded image uses a different size. |
 | Hub plugins | Setup and updates preserve every installed plugin, including inactive components and designs. Removal requires an explicit `inir hub remove`; activation is not treated as permission to remove a plugin. |
+| Repo-linked family updates | [Pull-time sync](#sync-local-families-after-a-pull) rebuilds changed family inputs and updates installed families from the local catalogue. Each machine keeps its own profile. |
 | Service installation | `make install-systemd` atomically replaces the exact destination path, so an existing unit symlink cannot truncate its source in the checkout. Repo-linked setup separately owns its unit link and launcher override. |
 
 Upstream provides the maximum CPU/GPU temperature in the bar, per-output Orbit
@@ -53,6 +54,32 @@ Bump both manifests for a family when its package changes. Stop the running shel
 before switching the source checkout or its linked families. The launcher
 resolves a linked user configuration before handing session startup to the
 binary or starting QML, so atomic writes update the profile and preserve its link.
+
+## Sync local families after a pull
+
+In each trusted repo-linked checkout, run this once with Git supporting
+config-based hooks (tested with Git 2.56.1), the Hub CLI and a systemd user session.
+
+```bash
+./scripts/sync-local-families.sh --enable
+```
+
+This syncs immediately and registers `post-merge` and `post-rewrite` in local Git
+config. Fast-forward pulls, merges and rebases run the checked-out script.
+Amends, squash merges and worktrees outside the configured Quickshell runtime
+are skipped. The hooks leave uncommitted family inputs alone.
+
+The first sync builds the catalogue. Later syncs rebuild when a patch, Hub pin
+or builder changes. **Bump both family manifests with each package change.**
+Only installed families whose versions differ from the catalogue are selected.
+The script refreshes the local Hub index and fetches packages before stopping
+an active `inir.service`. A stopped service stays stopped. Installation, version
+check or service start failures trigger restoration of the selected plugins and
+their Hub records. The Git checkout stays at the pulled revision.
+
+Run `./scripts/sync-local-families.sh` to retry after a failure or to apply
+local edits. Use `./scripts/sync-local-families.sh --disable` to remove the
+repository's sync hooks. Each clone needs its own opt-in.
 
 ## Tracking the Pods patch
 
@@ -94,6 +121,7 @@ node scripts/test-bar-sidebar-routing.mjs
 node scripts/test-iris-calendar.mjs
 node scripts/test-iris-playback-modes.mjs
 python3 scripts/test-iris-pods.py
+bash scripts/test-local-family-sync.sh
 node scripts/test-media-playback-modes.mjs
 node scripts/test-charge-limit.mjs
 python3 scripts/test-service-install.py

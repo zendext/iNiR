@@ -30,6 +30,10 @@ Each family opens Settings a little differently. See [Settings](CONFIG_SYSTEM.md
 
 ## iRiS Pods on multiple screens (local)
 
+For a repo-linked install, enable [local family sync](LOCAL_CHANGES.md#sync-local-families-after-a-pull)
+on each machine to pick up the patched iRiS plugin after pulling. Screen rules
+stay in the machine's profile.
+
 With **Pods** on the top or bottom edge, open **Settings → Island → Bar**.
 Under **Zones**, **Zones per screen** lists the connected screens and their
 connectors. Select **Left**, **Centre** and **Right** independently. Changes
