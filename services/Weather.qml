@@ -7,6 +7,7 @@ import QtQuick
 
 import qs.modules.common
 import qs.services
+import "NmcWeather.js" as Nmc
 
 Singleton {
     id: root
@@ -46,27 +47,44 @@ Singleton {
         return [...new Set([code, base, "en"])].join(",")
     }
 
-    property var data: ({
-        uv: "0",
-        humidity: "0%",
-        sunrise: "--:--",
-        sunset: "--:--",
-        windDir: "N",
-        wCode: "113",
-        description: "",
-        city: "",
-        wind: "0 km/h",
-        precip: "0 mm",
-        visib: "10 km",
-        press: "1013 hPa",
-        temp: "--°C",
-        tempFeelsLike: "--°C",
-        lastRefresh: "--:--",
-        tempMax: "",
-        tempMin: "",
-        forecast: [], // [{ dayName, code, hi, lo, hiVal, loVal }]
-        hourly: []    // [{ label, temp, code, isNight }]
+    readonly property string nmcStation: root.hasManualCoords ? ""
+        : Nmc.stationForCity(Config.options?.weather?.nmcStations, root.configCity)
+    property var _nmc: null
+    readonly property bool _useNmc: root.enabled && root._nmc !== null && root._nmc.station === root.nmcStation
+        && root._nmc.uscs === root.useUSCS && (!root.countryCode || root.countryCode === "cn")
+    readonly property bool _useObservation: root._useNmc && !!root._nmc.observation
+        && (root._clockTick, Nmc.isFresh(root._nmc.observation.publishedAt, Date.now()))
+    readonly property var data: {
+        if (!root._useNmc) return root._upstreamData
+        root._clockTick
+        const now = Date.now()
+        const observation = root._useObservation ? root._nmc.observation : null
+        const result = Nmc.mergeData(root._upstreamData, observation?.fields ?? {}, root._nmc.days, root.useUSCS,
+            (date, today) => today ? Translation.tr("Today") : root._dayName(date), now)
+        result.city = root.location.name || root.configCity
+        if (observation) result.windDir = observation.windDir
+        const condition = Nmc.conditionAt(observation, root._nmc.hours, root._nmc.days, now)
+        if (condition) {
+            result.wCode = Nmc.conditionCode(condition)
+            const label = Translation.languageCode.startsWith("zh") ? condition : root.describeWeather(result.wCode, root.isNightNow())
+            result.description = observation?.condition ? label : Translation.tr("%1 (forecast)").arg(label)
+        } else if (observation) {
+            result.wCode = ""
+            result.description = "--"
+        }
+        if (root._nmc.hours.length || observation)
+            result.hourly = Nmc.upcomingHours(root._nmc.hours, result, root.useUSCS, now)
+        return result
+    }
+
+    // Never fill a missing observation with invented readings before the upstream reply.
+    readonly property var _emptyData: ({
+        humidity: "--", sunrise: "--:--", sunset: "--:--", windDir: "",
+        wCode: "", description: "", city: "", wind: "--", precip: "--", press: "--",
+        temp: root.useUSCS ? "--°F" : "--°C", tempFeelsLike: "--", lastRefresh: "--:--",
+        tempMax: "", tempMin: "", forecast: [], hourly: []
     })
+    property var _upstreamData: root._emptyData
 
     // Air quality is a separate Open-Meteo endpoint, fetched after weather and
     // kept in its own property so a weather refresh never wipes it (data is
@@ -203,6 +221,11 @@ Singleton {
             "119": Translation.tr("Cloudy"),
             "122": Translation.tr("Overcast"),
             "143": Translation.tr("Mist"),
+            "149": Translation.tr("Smoky haze"),
+            "dust": Translation.tr("Dust"),
+            "hail": Translation.tr("Hail"),
+            "rain": Translation.tr("Rain"),
+            "snow": Translation.tr("Snow"),
             "176": Translation.tr("Light rain"),
             "179": Translation.tr("Light sleet"),
             "182": Translation.tr("Light sleet"),
@@ -257,11 +280,10 @@ Singleton {
         const astro = apiData.astronomy;
         
         let result = {};
-        result.uv = current.uvIndex ?? "0";
         result.humidity = (current.humidity ?? 0) + "%";
         result.sunrise = astro?.sunrise ?? "--:--";
         result.sunset = astro?.sunset ?? "--:--";
-        result.windDir = current.winddir16Point ?? "N";
+        result.windDir = Number(current.windspeedKmph) === 0 ? "" : (current.winddir16Point ?? "");
         result.wCode = current.weatherCode ?? "113";
         result.description = root.describeWeather(result.wCode, root.isNightNow());
         result.city = root.location.name || "Unknown";
@@ -271,14 +293,12 @@ Singleton {
             result.tempFeelsLike = (current.FeelsLikeF ?? 0) + "°F";
             result.wind = (current.windspeedMiles ?? 0) + " mph";
             result.precip = (current.precipInches ?? 0) + " in";
-            result.visib = (current.visibilityMiles ?? 0) + " mi";
             result.press = (current.pressureInches ?? 0) + " inHg";
         } else {
             result.temp = (current.temp_C ?? 0) + "°C";
             result.tempFeelsLike = (current.FeelsLikeC ?? 0) + "°C";
             result.wind = (current.windspeedKmph ?? 0) + " km/h";
             result.precip = (current.precipMM ?? 0) + " mm";
-            result.visib = (current.visibility ?? 0) + " km";
             result.press = (current.pressure ?? 0) + " hPa";
         }
 
@@ -293,7 +313,7 @@ Singleton {
             const lo = uscs ? d.mintempF : d.mintempC
             const code = d?.hourly?.[4]?.weatherCode ?? d?.hourly?.[0]?.weatherCode ?? "113"
             forecast.push({
-                dayName: i === 0 ? Translation.tr("Today") : root._dayName(d.date),
+                date: d.date, dayName: i === 0 ? Translation.tr("Today") : root._dayName(d.date),
                 code: String(code),
                 hi: (hi ?? "--") + tUnit, lo: (lo ?? "--") + tUnit,
                 hiVal: parseFloat(hi), loVal: parseFloat(lo)
@@ -312,6 +332,7 @@ Singleton {
                 const hour = Math.floor(parseInt(h.time ?? "0") / 100)
                 if (di === 0 && hour < nowH - 1) continue
                 hourly.push({
+                    date: days[di].date,
                     label: (hour < 10 ? "0" + hour : "" + hour) + ":00",
                     temp: (uscs ? h.tempF : h.tempC) + "°",
                     code: String(h.weatherCode ?? "113"),
@@ -322,17 +343,10 @@ Singleton {
         result.hourly = hourly.slice(0, 8)
 
         result.lastRefresh = Qt.formatTime(new Date(), "hh:mm");
-        root.data = result;
+        root._upstreamData = result
         root._stamp()
         console.info("[Weather] Updated:", result.temp, root.redactedLogCity(result.city));
         root.fetchAirQuality();
-    }
-
-    function _degToCompass(deg): string {
-        if (deg === undefined || deg === null || isNaN(deg)) return "N"
-        const dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
-        const idx = Math.round(((deg % 360) / 22.5)) % 16
-        return dirs[idx]
     }
 
     // Open-Meteo uses WMO codes; the rest of the app speaks wttr.in codes
@@ -370,11 +384,10 @@ Singleton {
         const sunset = daily?.sunset?.[0] ?? ""
 
         let result = {}
-        result.uv = "0"
         result.humidity = (current.relative_humidity_2m ?? 0) + "%"
         result.sunrise = sunrise ? sunrise.split("T")[1] ?? sunrise : "--:--"
         result.sunset = sunset ? sunset.split("T")[1] ?? sunset : "--:--"
-        result.windDir = root._degToCompass(current.wind_direction_10m)
+        result.windDir = Nmc.windDirection({ speed: current.wind_speed_10m, degree: current.wind_direction_10m })
         // Current conditions speak wttr codes too, like the daily and hourly rows.
         result.wCode = root._wmoToWttr(current.weather_code ?? 0)
         result.description = root.describeWeather(result.wCode, root.isNightNow())
@@ -384,7 +397,6 @@ Singleton {
         result.tempFeelsLike = (current.apparent_temperature ?? 0) + (units.apparent_temperature ?? (root.useUSCS ? "°F" : "°C"))
         result.wind = (current.wind_speed_10m ?? 0) + " " + (units.wind_speed_10m ?? (root.useUSCS ? "mph" : "km/h"))
         result.precip = (current.precipitation ?? 0) + " " + (units.precipitation ?? (root.useUSCS ? "in" : "mm"))
-        result.visib = (current.visibility ?? 0) + " " + (units.visibility ?? (root.useUSCS ? "mi" : "km"))
         result.press = (current.pressure_msl ?? 0) + " " + (units.pressure_msl ?? (root.useUSCS ? "inHg" : "hPa"))
 
         // Daily forecast
@@ -396,7 +408,7 @@ Singleton {
         let forecast = []
         for (let i = 0; i < dTimes.length; i++) {
             forecast.push({
-                dayName: i === 0 ? Translation.tr("Today") : root._dayName(dTimes[i]),
+                date: dTimes[i], dayName: i === 0 ? Translation.tr("Today") : root._dayName(dTimes[i]),
                 code: root._wmoToWttr(dCodes[i]),
                 hi: (Math.round(dHi[i] ?? 0)) + tUnit2, lo: (Math.round(dLo[i] ?? 0)) + tUnit2,
                 hiVal: dHi[i], loVal: dLo[i]
@@ -416,6 +428,7 @@ Singleton {
             if (isNaN(t.getTime()) || t.getTime() < nowMs - 3600000) continue
             const hour = t.getHours()
             hourly.push({
+                date: String(hTimes[i]).slice(0, 10),
                 label: Qt.formatTime(t, "hh:mm"),
                 temp: Math.round(hTemps[i] ?? 0) + "°",
                 code: root._wmoToWttr(hCodes[i]),
@@ -425,13 +438,13 @@ Singleton {
         result.hourly = hourly
 
         result.lastRefresh = Qt.formatTime(new Date(), "hh:mm")
-        root.data = result
+        root._upstreamData = result
         root._stamp()
         console.info("[Weather] Updated via Open-Meteo:", result.temp, root.redactedLogCity(result.city))
         root.fetchAirQuality()
     }
 
-    function fetchOpenMeteoWeather(): void {
+    function fetchWeatherFallback(): void {
         const lat = root.location.lat
         const lon = root.location.lon
         if ((lat === 0 && lon === 0) || openMeteoFetcher.running) {
@@ -442,10 +455,9 @@ Singleton {
         const tempUnit = root.useUSCS ? "fahrenheit" : "celsius"
         const windUnit = root.useUSCS ? "mph" : "kmh"
         const precipUnit = root.useUSCS ? "inch" : "mm"
-        const visUnit = root.useUSCS ? "mile" : "km"
         const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat
             + "&longitude=" + lon
-            + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,pressure_msl,wind_speed_10m,wind_direction_10m,weather_code,visibility"
+            + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,pressure_msl,wind_speed_10m,wind_direction_10m,weather_code"
             + "&hourly=temperature_2m,weather_code"
             + "&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min"
             + "&forecast_days=7"
@@ -453,7 +465,6 @@ Singleton {
             + "&temperature_unit=" + tempUnit
             + "&wind_speed_unit=" + windUnit
             + "&precipitation_unit=" + precipUnit
-            + "&visibility_unit=" + visUnit
 
         openMeteoFetcher.command = ["curl", "-s", "--max-time", "15", url]
         openMeteoFetcher.running = true
@@ -534,7 +545,7 @@ Singleton {
             console.info("[Weather] Using manual city:", root.redactedLogLocationName(root.configCity));
             const q = encodeURIComponent(root.configCity);
             forwardGeocoder.command = ["curl", "-s", "--max-time", "10",
-                "https://geocoding-api.open-meteo.com/v1/search?name=" + q + "&count=5&language=" + encodeURIComponent(root.placeLanguage) + "&format=json"];
+                "https://nominatim.openstreetmap.org/search?format=jsonv2&q=" + q + "&limit=5&addressdetails=1&accept-language=" + root.placeLanguage];
             forwardGeocoder.running = true;
             return;
         }
@@ -556,51 +567,131 @@ Singleton {
         ipLocator.running = true;
     }
 
-    // Step 2: Fetch weather from Open-Meteo using resolved coordinates.
+    // Step 2: Fetch weather using coordinates (precise) or city name (fallback)
     function fetchWeather(): void {
-        if (!root.location.valid || root._forceRefreshPending || openMeteoFetcher.running || fetcher.running) return;
+        if (!root.location.valid || root._forceRefreshPending || fetcher.running || openMeteoFetcher.running) return;
 
-        if ((root.location.lat === 0 && root.location.lon === 0)
-                || (root._primaryFailCount >= 3 && Date.now() < root._primaryFailUntil))
-            root.fetchWttrWeather();
-        else
-            root.fetchOpenMeteoWeather();
-    }
+        if (root._useObservation && !Nmc.needsUpstream(root._nmc, Date.now())) {
+            root._stamp()
+            root.fetchAirQuality()
+            return
+        }
 
-    function fetchWttrWeather(): void {
-        if (fetcher.running) return;
-        const query = root.location.lat !== 0 || root.location.lon !== 0
-            ? root.location.lat + "," + root.location.lon
-            : encodeURIComponent(root.location.name.split(",")[0].trim());
-        // The place name comes from the web: curl gets the URL as an argument, no shell.
-        fetcher.command = ["curl", "-fsS", "--max-time", "15", "https://wttr.in/" + query + "?format=j1"];
+        // Skip primary provider (wttr.in) if it has failed repeatedly — go straight to Open-Meteo
+        if (root._primaryFailCount >= 3 && Date.now() < root._primaryFailUntil) {
+            root.fetchWeatherFallback();
+            return;
+        }
+
+        let query;
+        if (root.location.lat !== 0 || root.location.lon !== 0) {
+            query = root.location.lat + "," + root.location.lon;
+        } else {
+            query = encodeURIComponent(root.location.name.split(',')[0].trim());
+        }
+        // The place name comes from the web (geocoder, IP lookup): curl gets the URL as an argument, no shell.
+        fetcher.command = ["curl", "-s", "--max-time", "15", "https://wttr.in/" + query + "?format=j1"];
         fetcher.running = true;
     }
 
     function hasRunningRequests(): bool {
         return gpsLocator.running || ipLocator.running || fallbackLocator.running
             || forwardGeocoder.running || reverseGeocoder.running
-            || fetcher.running || openMeteoFetcher.running;
+            || fetcher.running || openMeteoFetcher.running || nmcFetcher.running || nmcHoursFetcher.running;
     }
 
     // Epoch ms of the last successful refresh; kept across restarts through the cache.
     property double lastUpdated: 0
-    readonly property bool hasData: lastUpdated > 0
-    // Shown data that is not current: no internet, or older than two refresh intervals.
-    readonly property bool stale: hasData && (!Network.online || (_clockTick, Date.now() - lastUpdated > 2 * Math.max(root.fetchInterval, 600000)))
+    readonly property bool hasData: lastUpdated > 0 || (root._useObservation && !!root._nmc.observation.fields.temp)
+    // A fresh station reading can arrive before the first upstream response.
+    readonly property bool stale: hasData && (!Network.online || (!root._useObservation
+        && (_clockTick, Date.now() - lastUpdated > 2 * Math.max(root.fetchInterval, 600000))))
 
     // When the shown data was fetched: the time today, the weekday and time before that.
     readonly property string updatedLabel: {
         root._clockTick
         if (!root.hasData) return "--:--"
-        const then = new Date(root.lastUpdated)
+        const then = new Date(root._useObservation ? root._nmc.observation.publishedAt : root.lastUpdated)
         const time = Qt.formatTime(then, "hh:mm")
         return then.toDateString() === new Date().toDateString() ? time : Translation.locale.toString(then, "ddd") + " " + time
     }
 
     function _stamp(): void {
         root.lastUpdated = Date.now()
-        weatherCache.setText(JSON.stringify({ savedAt: root.lastUpdated, data: root.data }))
+        weatherCache.setText(JSON.stringify({ savedAt: root.lastUpdated, data: root.data,
+            station: root.nmcStation, city: root.configCity, uscs: root.useUSCS }))
+    }
+
+    // The station feed supplies observations and daily forecasts. The matching
+    // city page supplies three-hour slots before any fallback decision.
+    Process {
+        id: nmcFetcher
+        property string station
+        property bool uscs
+        property bool handled: false
+        function finish(text): void {
+            if (handled) return
+            handled = true
+            if (root._forceRefreshPending || locationDebounceTimer.running || !root.enabled
+                    || station !== root.nmcStation || uscs !== root.useUSCS) return
+            let payload = null
+            try {
+                if (text) payload = JSON.parse(text)
+            } catch (e) {
+                console.warn("[Weather] Invalid NMC response")
+            }
+            const now = Date.now()
+            const observation = Nmc.observation(payload, station, uscs, now)
+            const days = Nmc.dailyForecast(payload, station, uscs, now)
+            if (observation) {
+                const fields = observation.fields
+                fields.lastRefresh = Qt.formatTime(new Date(observation.publishedAt), "hh:mm")
+            }
+            const path = Nmc.forecastPath(payload, station)
+            const issue = payload?.data?.predict?.detail?.[0]?.pt
+            const reuse = path && issue && root._useNmc && issue === root._nmc.issue
+                && root._nmc.hours.length && Nmc.isFresh(root._nmc.hoursFetchedAt, now)
+            root._nmc = (observation || days.length || path) ? {
+                station, uscs, observation, days, issue,
+                hours: reuse ? root._nmc.hours : [], hoursFetchedAt: reuse ? root._nmc.hoursFetchedAt : 0
+            } : null
+            if (path && !reuse) {
+                nmcHoursFetcher.station = station
+                nmcHoursFetcher.handled = false
+                nmcHoursFetcher.command = ["curl", "-fsS", "--max-time", "8", "--max-filesize", "524288",
+                    "https://www.nmc.cn" + path]
+                nmcHoursFetcher.running = true
+            }
+            console.info("[Weather] NMC fields:", Object.keys(observation?.fields ?? {}).join(","), "forecast days:", days.length)
+            if (!path || reuse) root.fetchUpstream()
+        }
+        stdout: StdioCollector {
+            onStreamFinished: nmcFetcher.finish(text.trim())
+        }
+        onExited: code => { if (code !== 0) nmcFetcher.finish("") }
+    }
+
+    Process {
+        id: nmcHoursFetcher
+        property string station
+        property bool handled: false
+        function finish(html): void {
+            if (handled) return
+            handled = true
+            if (!root._useNmc || root._forceRefreshPending || locationDebounceTimer.running
+                    || root._nmc.station !== station) return
+            const now = Date.now()
+            const hours = Nmc.hourlyForecast(html, station, now)
+            if (hours.length) {
+                root._nmc = Object.assign({}, root._nmc, { hours, hoursFetchedAt: now })
+                console.info("[Weather] NMC three-hour forecasts:", hours.length)
+            }
+            root.fetchUpstream()
+        }
+        stdout: StdioCollector {
+            onStreamFinished: nmcHoursFetcher.finish(text)
+        }
+        onExited: code => { if (code !== 0) nmcHoursFetcher.finish("") }
     }
 
     FileView {
@@ -612,7 +703,11 @@ Singleton {
             try {
                 const cached = JSON.parse(weatherCache.text())
                 if (!cached?.data || !(cached.savedAt > 0) || Date.now() - cached.savedAt > 3 * 86400000) return
-                root.data = cached.data
+                if (cached.city !== undefined && (cached.city !== root.configCity || cached.uscs !== root.useUSCS)) return
+                if ((cached.station ?? "") !== root.nmcStation) return
+                delete cached.data.uv
+                delete cached.data.visib
+                root._upstreamData = cached.data
                 root.lastUpdated = cached.savedAt
             } catch (e) {}
         }
@@ -629,7 +724,21 @@ Singleton {
     }
 
     function getData(): void {
-        if (!Network.online) return;
+        if (!root.enabled || !Network.online || root._forceRefreshPending || locationDebounceTimer.running || root.hasRunningRequests()) return
+        if (!root.nmcStation || (root.countryCode && root.countryCode !== "cn")) {
+            root.fetchUpstream()
+            return
+        }
+        nmcFetcher.station = root.nmcStation
+        nmcFetcher.uscs = root.useUSCS
+        nmcFetcher.handled = false
+        nmcFetcher.command = ["curl", "-fsS", "--max-time", "8", "--max-filesize", "262144",
+            "https://www.nmc.cn/rest/weather?stationid=" + root.nmcStation]
+        nmcFetcher.running = true
+    }
+
+    function fetchUpstream(): void {
+        if (!root.enabled || !Network.online) return
         if (root.location.valid) {
             fetchWeather();
         } else {
@@ -641,6 +750,7 @@ Singleton {
     function forceRefresh(): void {
         console.info("[Weather] Force refresh requested");
         root._forceRefreshPending = false;
+        retryTimer.stop();
         root.location = { valid: false, lat: 0, lon: 0, name: "" };
         root._retryCount = 0;
         root._emptyResponseCount = 0;
@@ -652,7 +762,7 @@ Singleton {
             pendingForceRefreshTimer.restart();
             return;
         }
-        resolveLocation();
+        root.getData();
     }
 
     // Retry timer for when network isn't ready at startup
@@ -668,7 +778,7 @@ Singleton {
         interval: Math.min(5000 * Math.pow(2, root._retryCount), 80000)
         repeat: false
         onTriggered: {
-            if (root._retryCount < 5 && Network.online && !root._forceRefreshPending) {
+            if (root._retryCount < 5 && root.enabled && Network.online && !root._forceRefreshPending && !root.hasRunningRequests()) {
                 root._retryCount++;
                 console.info("[Weather] Retry attempt", root._retryCount);
                 if (!root.location.valid) {
@@ -694,7 +804,7 @@ Singleton {
                 return;
             root._forceRefreshPending = false;
             pendingForceRefreshTimer.stop();
-            root.resolveLocation();
+            root.getData();
         }
     }
 
@@ -704,9 +814,8 @@ Singleton {
         interval: 1500  // 1.5s after last keystroke
         repeat: false
         onTriggered: {
-            root._lastCity = root.configCity;
-            root._lastLat = root.configLat;
-            root._lastLon = root.configLon;
+            root._upstreamData = root._emptyData
+            root.lastUpdated = 0
             root.forceRefresh();
         }
     }
@@ -724,7 +833,7 @@ Singleton {
                 root._initialized = true
                 root._retryCount = 0
                 root.location = { valid: false, lat: 0, lon: 0, name: "" }
-                root.resolveLocation()
+                root.getData()
             }
         }
     }
@@ -735,28 +844,27 @@ Singleton {
         }
     }
     onUseUSCSChanged: {
-        if (root.location.valid) fetchWeather();
+        if (Config.ready && root.enabled && root._initialized) locationDebounceTimer.restart()
     }
 
     // Re-resolve when manual location config changes (debounced)
-    property string _lastCity: ""
-    property real _lastLat: 0
-    property real _lastLon: 0
-
     onConfigCityChanged: {
+        root._nmc = null
         if (!Config.ready || !root.enabled || !root._initialized) return;
-        if (root.configCity === root._lastCity) return;
         locationDebounceTimer.restart();
+    }
+    onNmcStationChanged: {
+        root._nmc = null
+        if (Config.ready && root.enabled && root._initialized)
+            locationDebounceTimer.restart()
     }
     onConfigLatChanged: {
         if (!Config.ready || !root.enabled || !root._initialized) return;
-        if (root.configLat === root._lastLat) return;
-        if (root.hasManualCoords) locationDebounceTimer.restart();
+        locationDebounceTimer.restart();
     }
     onConfigLonChanged: {
         if (!Config.ready || !root.enabled || !root._initialized) return;
-        if (root.configLon === root._lastLon) return;
-        if (root.hasManualCoords) locationDebounceTimer.restart();
+        locationDebounceTimer.restart();
     }
 
     Connections {
@@ -781,8 +889,7 @@ Singleton {
                     return;
                 }
                 try {
-                    const parsed = JSON.parse(text);
-                    const results = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.results) ? parsed.results : []);
+                    const results = JSON.parse(text);
                     if (Array.isArray(results) && results.length > 0) {
                         const queryLower = root.configCity.toLowerCase().trim();
                         let best = results[0];
@@ -790,7 +897,7 @@ Singleton {
 
                         for (let i = 0; i < results.length; i++) {
                             const r = results[i];
-                            const type = String(r?.type ?? r?.feature_code ?? "").toLowerCase();
+                            const type = String(r?.type ?? "").toLowerCase();
                             const cls = String(r?.class ?? "").toLowerCase();
                             const name = String(r?.name ?? r?.display_name ?? "").toLowerCase();
                             const cityLike = ["city", "town", "village", "municipality", "hamlet", "suburb", "county", "administrative"];
@@ -808,19 +915,14 @@ Singleton {
                             }
                         }
 
-                        const lat = parseFloat(best.lat ?? best.latitude);
-                        const lon = parseFloat(best.lon ?? best.longitude);
+                        const lat = parseFloat(best.lat);
+                        const lon = parseFloat(best.lon);
                         let displayName = root.configCity;
                         const addr = best.address ?? {};
                         const city = addr.city || addr.town || addr.village || addr.municipality || addr.county || "";
                         const state = addr.state || addr.region || "";
                         const country = addr.country || "";
-                        const omCity = best.name || "";
-                        const omState = best.admin1 || best.admin2 || "";
-                        const omCountry = best.country || best.country_code || "";
-                        if (omCity && omState) displayName = omCity + ", " + omState;
-                        else if (omCity && omCountry) displayName = omCity + ", " + omCountry;
-                        else if (city && state) displayName = city + ", " + state;
+                        if (city && state) displayName = city + ", " + state;
                         else if (city && country) displayName = city + ", " + country;
                         else if (best.display_name) {
                             const parts = best.display_name.split(",").map(s => s.trim());
@@ -829,7 +931,7 @@ Singleton {
 
                         root.location = {
                             valid: true, lat: lat, lon: lon, name: displayName,
-                            countryCode: String(best.country_code ?? addr.country_code ?? "").toLowerCase()
+                            countryCode: String(addr.country_code ?? "").toLowerCase()
                         };
                         console.info(
                             "[Weather] Geocoded:",
@@ -842,7 +944,7 @@ Singleton {
                         );
                         root.fetchWeather();
                     } else {
-                        console.warn("[Weather] No geocode results for:", root.configCity);
+                        console.warn("[Weather] No geocode results for:", root.redactedLogCity(root.configCity));
                         root.location = { valid: true, lat: 0, lon: 0, name: root.configCity };
                         root.fetchWeather();
                     }
@@ -990,7 +1092,7 @@ Singleton {
                             lon: data.longitude,
                             name: data.city + (data.region ? `, ${data.region}` : "")
                         };
-                        console.info("[Weather] Location (fallback):", root.location.name);
+                        console.info("[Weather] Location (fallback):", root.redactedLogLocationName(root.location.name));
                         root.fetchWeather();
                     } else {
                         // Both methods failed, schedule retry
@@ -1013,12 +1115,13 @@ Singleton {
     // Weather fetcher
     Process {
         id: fetcher
-        // Schedule only one retry for a failed fallback request
+        // Guard: prevent double fallback invocation from both onStreamFinished and onExited
         property bool _fallbackTriggered: false
         command: []
         onRunningChanged: if (running) _fallbackTriggered = false
         stdout: StdioCollector {
             onStreamFinished: {
+                if (root._forceRefreshPending || locationDebounceTimer.running || fetcher._fallbackTriggered) return;
                 const payload = text.trim();
                 if (payload.length === 0) {
                     root._emptyResponseCount++;
@@ -1029,7 +1132,9 @@ Singleton {
                     }
                     if (!fetcher._fallbackTriggered) {
                         fetcher._fallbackTriggered = true;
-                        retryTimer.restart();
+                        root._primaryFailCount++;
+                        root._primaryFailUntil = Date.now() + 30 * 60 * 1000; // Skip primary for 30min after 3 fails
+                        root.fetchWeatherFallback();
                     }
                     return;
                 }
@@ -1043,7 +1148,9 @@ Singleton {
                     }
                     if (!fetcher._fallbackTriggered) {
                         fetcher._fallbackTriggered = true;
-                        retryTimer.restart();
+                        root._primaryFailCount++;
+                        root._primaryFailUntil = Date.now() + 30 * 60 * 1000;
+                        root.fetchWeatherFallback();
                     }
                     return;
                 }
@@ -1056,8 +1163,10 @@ Singleton {
                         astronomy: weatherPayload?.astronomy ?? weatherPayload?.weather?.[0]?.astronomy?.[0],
                         weather: weatherPayload?.weather
                     }
+                    if (!normalized.current) throw new Error("missing current weather")
                     root.refineData(normalized);
                     root._emptyResponseCount = 0;
+                    root._primaryFailCount = 0; // Reset on success
                 } catch (e) {
                     root._emptyResponseCount++;
                     if (root._emptyResponseCount >= 3) {
@@ -1067,64 +1176,51 @@ Singleton {
                     }
                     if (!fetcher._fallbackTriggered) {
                         fetcher._fallbackTriggered = true;
-                        retryTimer.restart();
+                        root._primaryFailCount++;
+                        root._primaryFailUntil = Date.now() + 30 * 60 * 1000;
+                        root.fetchWeatherFallback();
                     }
                 }
             }
         }
         onExited: (code) => {
-            if (code !== 0 && !fetcher._fallbackTriggered) {
+            if (code !== 0 && !fetcher._fallbackTriggered && !root._forceRefreshPending && !locationDebounceTimer.running) {
                 fetcher._fallbackTriggered = true;
-                console.warn("[Weather] Fallback provider failed. code:", code);
-                retryTimer.restart();
+                root._primaryFailCount++;
+                root._primaryFailUntil = Date.now() + 30 * 60 * 1000;
+                console.warn("[Weather] Primary provider failed, switching fallback. code:", code);
+                root.fetchWeatherFallback();
             }
         }
     }
 
     Process {
         id: openMeteoFetcher
-        property bool _handled: false
-        onRunningChanged: if (running) _handled = false
-        function fail(): void {
-            if (openMeteoFetcher._handled) return
-            openMeteoFetcher._handled = true
-            if (root._forceRefreshPending) return
-            root._primaryFailCount++
-            root._primaryFailUntil = Date.now() + 30 * 60 * 1000
-            root.fetchWttrWeather()
-        }
         command: ["curl", "-s", "--max-time", "15", ""]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (openMeteoFetcher._handled) return
-                if (root._forceRefreshPending) {
-                    openMeteoFetcher._handled = true
-                    return
-                }
                 const payload = text.trim()
                 if (payload.length === 0) {
-                    openMeteoFetcher.fail()
+                    retryTimer.start()
                     return
                 }
                 try {
-                    const data = JSON.parse(payload)
-                    if (!data?.current) {
-                        openMeteoFetcher.fail()
-                        return
-                    }
-                    root.refineOpenMeteoData(data)
+                    if (root._forceRefreshPending || locationDebounceTimer.running) return
+                    const parsed = JSON.parse(payload)
+                    if (!parsed?.current) throw new Error("missing current weather")
+                    root.refineOpenMeteoData(parsed)
                     root._emptyResponseCount = 0
-                    root._primaryFailCount = 0
-                    root._primaryFailUntil = 0
-                    openMeteoFetcher._handled = true
                 } catch (e) {
                     console.warn("[Weather] Open-Meteo parse error:", e.message)
-                    openMeteoFetcher.fail()
+                    retryTimer.start()
                 }
             }
         }
         onExited: (code) => {
-            if (code !== 0) openMeteoFetcher.fail()
+            if (code !== 0) {
+                console.warn("[Weather] Open-Meteo fetch failed, code:", code)
+                retryTimer.start()
+            }
         }
     }
 

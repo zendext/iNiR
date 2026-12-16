@@ -104,11 +104,50 @@ IpcHandler {
 | `Cliphist` (deferred) | Clipboard history | `cliphistService` |
 | `Shelf` (deferred) | Recent clips, screenshots and dropped files | |
 | `Events`, `CalendarSync` | Local events in JSON; ICS feeds through `curl` | |
-| `Weather` | Open-Meteo, from GPS, coordinates or a city | |
+| `Weather` | [NMC weather priority](#nmc-weather-priority) for configured stations, with wttr.in and Open-Meteo filling gaps | |
 | `WorldClock` | Timezones for the world clock widgets | |
 | `Todo`, `Notepad` | Todo list with JSON and markdown sync; plain notes | |
 | `KeyringStorage` (deferred) | API keys in GNOME Keyring, through `secret-tool` | |
 | `DateTime`, `SystemInfo` | Date and uptime; distro and desktop detection | |
+
+### NMC weather priority
+
+The China National Meteorological Center (NMC) website endpoint is disabled
+by default. Check [its terms](https://www.nmc.cn/publish/cms/view/722665831f0a4e98800c41e691444963.html)
+before use. To opt in for a manual city, add its case-sensitive station code
+under `weather.nmcStations` in your config. For example, with `weather.city`
+set to `Chengdu`, set `weather.nmcStations` to `{"Chengdu": "yGYHR"}`. Remove
+the entry to disable it. The key must match the configured city after trimming.
+Automatic location, manual coordinates and unmapped cities use upstream weather directly.
+
+Each refresh requests the configured station first. Temperature, feels-like
+temperature, humidity, wind, rainfall, pressure, sun times and weather condition
+take precedence independently. Missing pressure uses the latest valid hourly
+observation in `passedchart` up to one hour before the station report. The local
+condition table prefers reported text, then the icon number. Chinese descriptions
+retain distinctions such as 大暴雨 and 特大暴雨. When both are missing, the icon
+and description use the NMC forecast ending within the next three hours, then
+the current day's daytime or nighttime forecast. The description identifies
+these estimates as forecasts. Wind follows the station's named direction first,
+then its angle. Calm, variable and missing directions leave the arrow hidden.
+
+Daily highs, lows and conditions are matched by date for up to seven days.
+The matching NMC city page supplies three-hour forecasts. Island keeps the
+current observation first, then shows upcoming times as published, including
+after midnight. Gaps use upstream slots only at the same date and time. If the
+page is unavailable or unusable, the upstream series remains available. The
+same forecast issue is reused in memory for up to one hour.
+
+Visibility and UV are omitted from the service and the panels. A complete NMC
+report skips wttr.in. Other missing measurements or incomplete forecast series
+can still use wttr.in with Open-Meteo as fallback. A station request failure
+uses that chain for the whole report. Nominatim city lookup and Open-Meteo
+air quality remain separate.
+
+Station times use China Standard Time (UTC+8). Readings expire after an hour.
+The final display snapshot is cached by station, city and unit system.
+Run `python3 scripts/test-weather-providers.py`
+with qs-rs installed to check the request sequence offline.
 
 ## Session and system
 

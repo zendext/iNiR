@@ -1,19 +1,33 @@
+diff --git a/families/waffle/bar/WeatherButton.qml b/families/waffle/bar/WeatherButton.qml
+index f723525fd7a7aedb2480794bfdf7f205e6c64bb1..bfeb27555e0af94b3d0f27f2c5b5ee7976b35139 100644
+--- a/families/waffle/bar/WeatherButton.qml
++++ b/families/waffle/bar/WeatherButton.qml
+@@ -7,7 +7,7 @@ import qs.modules.waffle.state
+ BarButton {
+     id: root
+ 
+-    readonly property string description: Weather.describeWeather(Weather.data?.wCode ?? "113")
++    readonly property string description: Weather.data?.description ?? ""
+ 
+     checked: WaffleState.widgetsOpen
+     contentWidth: row.implicitWidth
 diff --git a/families/waffle/hub.json b/families/waffle/hub.json
-index 5c11127e8591c25ef0c474e1000a3d7ac5e046a7..24ff43a0ecaf1eed7633a0cd0a8843d216d42915 100644
+index 5c11127e8591c25ef0c474e1000a3d7ac5e046a7..d7e483eb258f4a2fbaec33e74b958d132cd4d375 100644
 --- a/families/waffle/hub.json
 +++ b/families/waffle/hub.json
-@@ -1,7 +1,8 @@
+@@ -1,7 +1,9 @@
  {
      "$schema": "../../schema/hub.schema.json",
 -    "version": "2.34.45",
-+    "version": "2.34.1045",
++    "version": "2.34.1046",
      "changes": {
++        "2.34.1046": ["Use station weather descriptions and simplify weather details."],
 +        "2.34.1045": ["Preserve the downstream iNiR customizations on iNiR 3.2.0."],
      "2.34.45": [
        "Settings has an address bar that holds the path, history and search, and each group opens on a grid of its pages"
      ],
 diff --git a/families/waffle/plugin.json b/families/waffle/plugin.json
-index 097e6cebd3dfde9e6f144c3198837f03a6ddbf65..ba590db12641f863a99d3addb3cc45f21803163c 100644
+index 097e6cebd3dfde9e6f144c3198837f03a6ddbf65..92ad610825038abaa4ba4fb513a194a5269537cf 100644
 --- a/families/waffle/plugin.json
 +++ b/families/waffle/plugin.json
 @@ -5,7 +5,7 @@
@@ -21,7 +35,7 @@ index 097e6cebd3dfde9e6f144c3198837f03a6ddbf65..ba590db12641f863a99d3addb3cc45f2
    "tagline": "Taskbar, Start menu, Action Center and notification center.",
    "icon": "grid_view",
 -  "version": "2.34.45",
-+  "version": "2.34.1045",
++  "version": "2.34.1046",
    "provides": "modules/waffle",
    "parts": {
      "critical": "critical/ShellWaffleCriticalPanels.qml",
@@ -68,7 +82,7 @@ index e2bf0b8c90a93f5627956d7b90d9fba80fd9a79e..292a35b6fe65c0fd7c92b8aed5a391a3
          if (!screens || screens.length === 0)
              return ""
 diff --git a/families/waffle/widgets/WidgetsContent.qml b/families/waffle/widgets/WidgetsContent.qml
-index 1b94e330cd89e0dd80d0b735e86f7fc5aef79cfe..a66a85be5c6991a1f443eca59d3cf90104f16ab0 100644
+index 1b94e330cd89e0dd80d0b735e86f7fc5aef79cfe..2fcfdf663c07e7a56cf8c92be8bfc68ddf0ecd41 100644
 --- a/families/waffle/widgets/WidgetsContent.qml
 +++ b/families/waffle/widgets/WidgetsContent.qml
 @@ -45,7 +45,7 @@ WBarAttachedPanelContent {
@@ -80,3 +94,32 @@ index 1b94e330cd89e0dd80d0b735e86f7fc5aef79cfe..a66a85be5c6991a1f443eca59d3cf901
              break
          case "terminal":
              AppLauncher.launch("terminal")
+@@ -270,14 +270,12 @@ WBarAttachedPanelContent {
+                     // Detail stat grid
+                     GridLayout {
+                         Layout.fillWidth: true
+-                        columns: width > Lattice.s(340) ? 4 : 3
++                        columns: 3
+                         rowSpacing: Lattice.space4
+                         columnSpacing: Looks.dp(12)
+ 
+                         WeatherStat { statLabel: Translation.tr("Wind"); statValue: (Weather.data.wind + " " + Weather.data.windDir).trim() }
+-                        WeatherStat { statLabel: Translation.tr("UV"); statValue: String(Weather.data.uv); visible: String(Weather.data.uv) !== "0" && String(Weather.data.uv) !== "" }
+                         WeatherStat { statLabel: Translation.tr("Pressure"); statValue: Weather.data.press }
+-                        WeatherStat { statLabel: Translation.tr("Visibility"); statValue: Weather.data.visib }
+                         WeatherStat { statLabel: Translation.tr("Precip"); statValue: Weather.data.precip }
+                         WeatherStat { statLabel: Translation.tr("Sunrise"); statValue: Weather.data.sunrise }
+                         WeatherStat { statLabel: Translation.tr("Sunset"); statValue: Weather.data.sunset }
+diff --git a/families/waffle/widgets/fluent/WaffleWeatherFace.qml b/families/waffle/widgets/fluent/WaffleWeatherFace.qml
+index d86243ac99a49b7d6129b1f1720a8947453cfa88..97aa7acc252b47733ae8d15a504cfd404f86c317 100644
+--- a/families/waffle/widgets/fluent/WaffleWeatherFace.qml
++++ b/families/waffle/widgets/fluent/WaffleWeatherFace.qml
+@@ -76,7 +76,7 @@ WaffleWidgetFace {
+                 spacing: root.dp(3)
+                 FaceText {
+                     width: parent.width
+-                    text: Weather.describeWeather(root.sky.wCode, root.night)
++                    text: root.sky.description ?? ""
+                     font.pixelSize: root.dp(root.large ? 22 : 15)
+                     font.weight: Font.DemiBold
+                     color: root.foreground

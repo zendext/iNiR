@@ -238,15 +238,16 @@ index 97dc301855c0ca77d5e45ababcbf2a637d83dec0..34c0d51cf4682126cd8dd1c370367c2c
      }
  }
 diff --git a/families/iris/hub.json b/families/iris/hub.json
-index fbef5ba9ab7be4ef99604642aaf8d052167763a6..29ecdcda0ca164c9cc04a3e96bed052928af132d 100644
+index fbef5ba9ab7be4ef99604642aaf8d052167763a6..c5e654affc3ca58810de41bf4ed53bba75721f26 100644
 --- a/families/iris/hub.json
 +++ b/families/iris/hub.json
-@@ -1,7 +1,10 @@
+@@ -1,7 +1,11 @@
  {
    "$schema": "../../schema/hub.schema.json",
 -  "version": "2.33.162",
-+  "version": "2.33.1165",
++  "version": "2.33.1166",
    "changes": {
++    "2.33.1166": ["Use station weather descriptions and simplify weather details."],
 +    "2.33.1165": ["Choose visible Pods zones per screen in Island settings."],
 +    "2.33.1163": ["Hide selected Pods groups on individual outputs with iris.bar.podOverrides."],
 +    "2.33.1162": ["Preserve the downstream iNiR customizations on iNiR 3.2.0, including asynchronous Island wallpaper loading."],
@@ -254,7 +255,7 @@ index fbef5ba9ab7be4ef99604642aaf8d052167763a6..29ecdcda0ca164c9cc04a3e96bed0529
        "The bar arranges in place: tap a piece to add it or take it away, carry it along the bar to move it",
        "A network traffic piece shows upload and download rates on the bar",
 diff --git a/families/iris/plugin.json b/families/iris/plugin.json
-index 6fdd251b826d7d829efe615febe4384974db9610..3874e1359eaa14042def3f39f8e41550a0513f40 100644
+index 6fdd251b826d7d829efe615febe4384974db9610..51dcda153d9aef09f8013bf52eb84c922ec50488 100644
 --- a/families/iris/plugin.json
 +++ b/families/iris/plugin.json
 @@ -5,7 +5,7 @@
@@ -262,7 +263,7 @@ index 6fdd251b826d7d829efe615febe4384974db9610..3874e1359eaa14042def3f39f8e41550
    "tagline": "Island, pieces and a Dock on any edge.",
    "icon": "visibility",
 -  "version": "2.33.162",
-+  "version": "2.33.1165",
++  "version": "2.33.1166",
    "provides": "modules/iris",
    "wears": ["iris.appearance.design"],
    "parts": {
@@ -669,3 +670,44 @@ index 02873f3bf6bce2d16683c6a57013371f40b79ada..37325d4140fee69a7170b071257b82ba
      }
  
      component Progress: Rectangle {
+diff --git a/families/iris/widgets/IrisWeatherFace.qml b/families/iris/widgets/IrisWeatherFace.qml
+index eb9b8c7281b7e26e165a6d5f5432cbfd9c17ed80..847040edd096505fcede7308bc0673502159f9c3 100644
+--- a/families/iris/widgets/IrisWeatherFace.qml
++++ b/families/iris/widgets/IrisWeatherFace.qml
+@@ -39,9 +39,6 @@ IrisWidgetFace {
+     // Where the wind goes, clockwise from up (the reading names where it comes from).
+     readonly property real windTo: (({ N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5, S: 180,
+         SSW: 202.5, SW: 225, WSW: 247.5, W: 270, WNW: 292.5, NW: 315, NNW: 337.5 })[String(Weather.data?.windDir ?? "N").toUpperCase()] ?? 0) + 180
+-    readonly property real uv: Math.max(0, parseFloat(String(Weather.data?.uv ?? "0")) || 0)
+-    readonly property string uvWord: root.uv < 3 ? Translation.tr("Low") : root.uv < 6 ? Translation.tr("Moderate")
+-        : root.uv < 8 ? Translation.tr("High") : root.uv < 11 ? Translation.tr("Very high") : Translation.tr("Extreme")
+ 
+     function degrees(value: var): string {
+         const text = String(value ?? "").trim()
+@@ -218,7 +215,7 @@ IrisWidgetFace {
+                         onHoveredChanged: {
+                             if (hourHover.hovered)
+                                 root.readout = Translation.tr("%1 · %2 · %3").arg(zone.index === 0 ? Translation.tr("Now") : String(zone.modelData.label).slice(0, 5))
+-                                    .arg(root.degrees(zone.modelData.temp)).arg(IrisFaceData.capitalized(Weather.describeWeather(zone.modelData.code, zone.modelData.isNight)))
++                                    .arg(root.degrees(zone.modelData.temp)).arg(IrisFaceData.capitalized(zone.index === 0 ? Weather.data.description : Weather.describeWeather(zone.modelData.code, zone.modelData.isNight)))
+                             else if (root.readout.length > 0)
+                                 root.readout = ""
+                         }
+@@ -296,7 +293,6 @@ IrisWidgetFace {
+             Condition { Layout.preferredWidth: root.contentWidth * 0.42; Layout.alignment: Qt.AlignBottom }
+         }
+         Hours { Layout.fillWidth: true }
+-        // The air as three facts: humidity, the wind with an arrow to where it goes, the UV index in a word.
+         RowLayout {
+             visible: Boolean(root.widget.familyOption("details", true))
+             Layout.fillHeight: false
+@@ -305,8 +301,7 @@ IrisWidgetFace {
+             Repeater {
+                 model: [
+                     { glyph: "water_drop", text: Math.round(root.humidity) + "%", turn: 0 },
+-                    { glyph: "navigation", text: root.wind, turn: root.windTo },
+-                    { glyph: "wb_sunny", text: Translation.tr("UV %1 · %2").arg(Math.round(root.uv)).arg(root.uvWord), turn: 0 }
++                    { glyph: Weather.data?.windDir ? "navigation" : "air", text: root.wind, turn: Weather.data?.windDir ? root.windTo : 0 }
+                 ]
+                 RowLayout {
+                     id: fact

@@ -101,6 +101,67 @@ index fd9302032fff3800f7fe280101c9f341a4626dcf..7af32c7ca0b8f0d3901515a473fce5b2
          visible: root.visible && CompositorService.isNiri
          color: "transparent"
          exclusiveZone: 0
+diff --git a/families/ii/bar/weather/WeatherPopup.qml b/families/ii/bar/weather/WeatherPopup.qml
+index 23b652988f46750021869aa4671408ca38592911..02e88b6d83f82bfbf33190c905a8ecdaf342aa36 100644
+--- a/families/ii/bar/weather/WeatherPopup.qml
++++ b/families/ii/bar/weather/WeatherPopup.qml
+@@ -59,15 +59,10 @@ StyledPopup {
+             columnSpacing: 5
+             uniformCellWidths: true
+ 
+-            WeatherCard {
+-                title: Translation.tr("UV Index")
+-                symbol: "wb_sunny"
+-                value: Weather.data.uv
+-            }
+             WeatherCard {
+                 title: Translation.tr("Wind")
+                 symbol: "air"
+-                value: `(${Weather.data.windDir}) ${Weather.data.wind}`
++                value: Weather.data.windDir ? `(${Weather.data.windDir}) ${Weather.data.wind}` : Weather.data.wind
+             }
+             WeatherCard {
+                 title: Translation.tr("Precipitation")
+@@ -79,11 +74,6 @@ StyledPopup {
+                 symbol: "humidity_low"
+                 value: Weather.data.humidity
+             }
+-            WeatherCard {
+-                title: Translation.tr("Visibility")
+-                symbol: "visibility"
+-                value: Weather.data.visib
+-            }
+             WeatherCard {
+                 title: Translation.tr("Pressure")
+                 symbol: "readiness_score"
+diff --git a/families/ii/barM3/WeatherPopup.qml b/families/ii/barM3/WeatherPopup.qml
+index f26de8d2ad0592d29988d8b363d97b472059d7a8..995e11248baee3a41d52d4c7367316d5592838be 100644
+--- a/families/ii/barM3/WeatherPopup.qml
++++ b/families/ii/barM3/WeatherPopup.qml
+@@ -136,11 +136,6 @@ StyledPopup {
+             Layout.bottomMargin: 2
+             Layout.fillWidth: true
+ 
+-            WeatherCard {
+-                title: Translation.tr("Rain?")
+-                symbol: "rainy"
+-                value: Weather.data?.cr ?? "24%"
+-            }
+             WeatherCard {
+                 title: Translation.tr("Wind")
+                 symbol: "air"
+@@ -156,11 +151,6 @@ StyledPopup {
+                 symbol: "humidity_low"
+                 value: Weather.data?.humidity ?? "65%"
+             }
+-            WeatherCard {
+-                title: Translation.tr("Visibility")
+-                symbol: "visibility"
+-                value: Weather.data?.visib ?? "10 km"
+-            }
+             WeatherCard {
+                 title: Translation.tr("Pressure")
+                 symbol: "readiness_score"
 diff --git a/families/ii/controlPanel/ControlPanel.qml b/families/ii/controlPanel/ControlPanel.qml
 index 710436dd567701cfd59af496d4b5d3bc15294451..38c38cf12148399ace2132204dacad61b499d038 100644
 --- a/families/ii/controlPanel/ControlPanel.qml
@@ -115,22 +176,61 @@ index 710436dd567701cfd59af496d4b5d3bc15294451..38c38cf12148399ace2132204dacad61
              visible = GlobalStates.controlPanelOpen
              if (GlobalStates.controlPanelOpen)
                  Qt.callLater(() => { root._presentedOpen = GlobalStates.controlPanelOpen })
+diff --git a/families/ii/controlPanel/WeatherSection.qml b/families/ii/controlPanel/WeatherSection.qml
+index b8275d27fb4dec736a9d868b24844ca0b30b0e71..3f802cf55d6f13296acb6f4f09529c22c40cc3b1 100644
+--- a/families/ii/controlPanel/WeatherSection.qml
++++ b/families/ii/controlPanel/WeatherSection.qml
+@@ -22,7 +22,7 @@ PanelSurface {
+     readonly property bool inirEverywhere: Appearance.inirEverywhere
+     readonly property bool auroraEverywhere: Appearance.auroraEverywhere
+     readonly property bool hideLocation: Config.options?.weather?.hideLocation ?? false
+-    readonly property string weatherDescription: Weather.describeWeather(Weather.data?.wCode ?? "113")
++    readonly property string weatherDescription: Weather.data?.description ?? ""
+     readonly property string locationText: Weather.visibleCity
+     readonly property string secondaryText: locationText || root.weatherDescription
+ 
+diff --git a/families/ii/dashboard/DashWeather.qml b/families/ii/dashboard/DashWeather.qml
+index 8d6f20b85194fbb944570e3752d045b0ba6b8985..c9574c2f3bdbc820fe7e9434737f8646d0c540c0 100644
+--- a/families/ii/dashboard/DashWeather.qml
++++ b/families/ii/dashboard/DashWeather.qml
+@@ -89,7 +89,7 @@ DashCard {
+         StyledText {
+             Layout.fillWidth: true
+             horizontalAlignment: Text.AlignHCenter
+-            text: Weather.describeWeather(Weather.data?.wCode ?? "113")
++            text: Weather.data?.description ?? ""
+             font.pixelSize: Appearance.font.pixelSize.smaller
+             color: root.colSubtext
+             elide: Text.ElideRight
 diff --git a/families/ii/hub.json b/families/ii/hub.json
-index fe626aae94df6afc24fe935e83c319f74c801441..5dd6fb04f362b25dc026972366be680cb9d50a6a 100644
+index fe626aae94df6afc24fe935e83c319f74c801441..fc639e4c824d72e3dacb834f7e2c147d12bd3f3f 100644
 --- a/families/ii/hub.json
 +++ b/families/ii/hub.json
-@@ -1,7 +1,8 @@
+@@ -1,7 +1,9 @@
  {
      "$schema": "../../schema/hub.schema.json",
 -    "version": "2.36.30",
-+    "version": "2.36.1030",
++    "version": "2.36.1031",
      "changes": {
++        "2.36.1031": ["Use station weather descriptions and simplify weather details."],
 +        "2.36.1030": ["Preserve the downstream iNiR customizations on iNiR 3.2.0."],
      "2.36.27": ["Every option in Settings goes back to its default on its own: a mark shows beside what you changed",
        "Dock and bar hovers are clear glass instead of black with compositor blur",
        "Opening Settings no longer changes the recording preset or turns off terminals that are not installed",
+diff --git a/families/ii/pill/PillWeather.qml b/families/ii/pill/PillWeather.qml
+index ea18d8e18520defc430713b56e0ee5d6f08c1cb5..97a835e6917d9643e87537c547f23fdc943d0a0c 100644
+--- a/families/ii/pill/PillWeather.qml
++++ b/families/ii/pill/PillWeather.qml
+@@ -65,6 +65,6 @@ Singleton {
+ 
+     /** iNiR already owns the localized description table; don't duplicate it. */
+     function labelFor(code) {
+-        return Weather.describeWeather(code);
++        return code === root.codeNow ? Weather.data.description : Weather.describeWeather(code);
+     }
+ }
 diff --git a/families/ii/plugin.json b/families/ii/plugin.json
-index d32992b342f18969f368d9326219b77a4b85773b..537471020aa3174ce7d8b89d2431083ea6788c78 100644
+index d32992b342f18969f368d9326219b77a4b85773b..7d085f69e1a679a4c7103792f036ecbbd4caa17b 100644
 --- a/families/ii/plugin.json
 +++ b/families/ii/plugin.json
 @@ -42,7 +42,7 @@
@@ -138,7 +238,7 @@ index d32992b342f18969f368d9326219b77a4b85773b..537471020aa3174ce7d8b89d2431083e
    "tagline": "Modular bars, sidebars and Material controls.",
    "icon": "dashboard",
 -  "version": "2.36.30",
-+  "version": "2.36.1030",
++  "version": "2.36.1031",
    "provides": "modules/ii",
    "parts": {
      "critical": "critical/ShellIiCriticalPanels.qml",
@@ -915,6 +1015,18 @@ index 22035934a33a934e6413c81c73b8309b5775d1c1..a8bd92a283acbe63f31fabcfd8dc0ca1
  BluetoothToggle 1.0 BluetoothToggle.qml
  CloudflareWarp 1.0 CloudflareWarp.qml
  EasyEffectsToggle 1.0 EasyEffectsToggle.qml
+diff --git a/families/ii/sidebarRight/weather/WeatherDetailWidget.qml b/families/ii/sidebarRight/weather/WeatherDetailWidget.qml
+index 3fab9e623a4e9e6f7b761d1b8e7a76dd15d7b1b0..e1682c280d44cf71dc70e604d9282c98f646d169 100644
+--- a/families/ii/sidebarRight/weather/WeatherDetailWidget.qml
++++ b/families/ii/sidebarRight/weather/WeatherDetailWidget.qml
+@@ -590,7 +590,6 @@ Item {
+                 MetricTile { icon: "humidity_low"; title: Translation.tr("Humidity"); value: root.w?.humidity ?? "--" }
+                 MetricTile { icon: "air"; title: Translation.tr("Wind"); value: `${root.w?.windDir ?? ""} ${root.w?.wind ?? ""}`.trim() }
+                 MetricTile { icon: "rainy_light"; title: Translation.tr("Precip"); value: root.w?.precip ?? "--" }
+-                MetricTile { icon: "visibility"; title: Translation.tr("Visibility"); value: root.w?.visib ?? "--" }
+                 MetricTile { icon: "readiness_score"; title: Translation.tr("Pressure"); value: root.w?.press ?? "--" }
+             }
+         }
 diff --git a/families/ii/translations/en_US.json b/families/ii/translations/en_US.json
 index 205110072480a9ab2bb43e75fde83e8a2dfb53f7..38de64a1101ea3a1e1ebbc811cd470c8189b99c3 100644
 --- a/families/ii/translations/en_US.json

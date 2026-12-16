@@ -8,7 +8,7 @@ records the earlier runtime checks and original implementation paths.
 
 | Area | Behavior in this fork |
 | --- | --- |
-| Weather | The shared service uses Open-Meteo for forecasts and city search. Nominatim resolves coordinates to a place name, and wttr.in serves as the forecast fallback. After three consecutive Open-Meteo failures, refreshes use wttr.in directly for 30 minutes. |
+| Weather | [Configured NMC stations](SERVICES.md#nmc-weather-priority) supply wind direction, current conditions, hourly pressure when needed, three-hour slots and seven-day forecasts. Panels mark forecast descriptions, omit visibility and UV, and recognize smoky haze (`149`). Complete reports skip wttr.in. City search and air quality follow upstream. |
 | Battery | The shared battery service applies start and stop thresholds on supported hardware. Material carries Android and Classic quick toggles. iRiS uses its upstream charge-limit settings, and the start threshold comes from `battery.chargeLimit.startThreshold`. |
 | Chinese calendar | Material's calendar and week strip and the iRiS Today card and classic calendar widget use the shared lunar calendar and yearly holiday cache. See [Calendar](CALENDAR.md#chinese-calendar-local-customization). |
 | Compact screens | The standard Material bar hides media, weather, clock, utilities, and battery on outputs at most 1800 logical pixels wide. The tray keeps its existing policy. |
@@ -33,10 +33,10 @@ page. The fork uses those implementations.
 iNiR 3.x loads Material, iRiS, Waffle, and NiHiL from the Hub. The
 [patches](../local-families) apply to the release-compatible Hub revision in
 [`upstream-revision`](../local-families/upstream-revision): `b71ca4d5`, published
-before v3.2.0. The catalogue uses versions 2.36.1030 (Material), 2.33.1165 (iRiS),
-2.34.1045 (Waffle), and 4.9.1004 (NiHiL), based on upstream 2.36.30, 2.33.162,
-2.34.45, and 4.9.4. NiHiL has no behavior changes; its version keeps the matching
-release selected. Later Hub snapshots require base types absent in v3.2.0, so
+before v3.2.0. The catalogue uses versions 2.36.1031 (Material), 2.33.1166 (iRiS),
+2.34.1046 (Waffle), and 4.9.1005 (NiHiL), based on upstream 2.36.30, 2.33.162,
+2.34.45, and 4.9.4. All four families use the shared weather description.
+Later Hub snapshots require base types absent in v3.2.0, so
 update the base and family pins together rather than following Hub `main`.
 
 In a repo-linked checkout, with the upstream `inir` CLI and its Hub commands available:
@@ -124,6 +124,9 @@ python3 scripts/test-iris-pods.py
 bash scripts/test-local-family-sync.sh
 node scripts/test-media-playback-modes.mjs
 node scripts/test-charge-limit.mjs
+node scripts/test-weather.mjs
+python3 scripts/test-weather-providers.py
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_nmc_weather.qml
 python3 scripts/test-service-install.py
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_bar_breakpoints.qml
 ```
@@ -131,7 +134,7 @@ QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_bar_br
 Use the Qt 6 test runner; its path above is the Arch Linux location. The charge
 check writes ordinary temporary files, never battery hardware. The media check
 includes upstream's live-stream state and the ordinary track's remembered duration.
-The v3.2.0 checks pass all five local Node checks and 21 Qt breakpoint checks,
+The v3.2.0 baseline passed five local Node checks and 21 Qt breakpoint checks,
 with the retained and patched QML parsed separately. Its pinned helpers are
 qs-rs 0.1.15, inir-cli 0.2.22, inir-accel 0.1.6, and inir-files 0.2.2.
 An isolated Niri session loads all four families, renders the Material week

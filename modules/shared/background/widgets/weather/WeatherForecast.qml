@@ -38,8 +38,7 @@ Item {
     readonly property var facts: [
         { icon: "thermostat", value: Translation.tr("Feels %1").arg(root.degrees(Weather.data?.tempFeelsLike)) },
         { icon: "humidity_percentage", value: String(Weather.data?.humidity ?? "").trim() },
-        { icon: "air", value: String(Weather.data?.wind ?? "").trim() },
-        { icon: "light_mode", value: Translation.tr("UV") + " " + String(Weather.data?.uv ?? "").trim() }
+        { icon: "air", value: String(Weather.data?.wind ?? "").trim() }
     ].filter(fact => fact.value.length > 0 && !/--|\s$/.test(fact.value))
     // One line of facts, as many as the width holds: a second line fell on the plate's edge.
     readonly property var shownFacts: {

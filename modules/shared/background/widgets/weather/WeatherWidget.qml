@@ -46,7 +46,6 @@ AbstractBackgroundWidget {
         };
         push("humidity_percentage", d.humidity);
         push("air", d.wind);
-        push("visibility", d.visib);
         push("rainy", d.precip);
         push("wb_sunny", d.sunrise);
         push("bedtime", d.sunset);

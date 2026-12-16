@@ -2472,6 +2472,7 @@ JsonAdapter {
         property bool enableGPS: false // Use geoclue GPS if available
         property real manualLat: 0 // Manual latitude (e.g. -34.6037)
         property real manualLon: 0 // Manual longitude (e.g. -58.3816)
+        property var nmcStations: ({}) // Manual city name -> case-sensitive NMC station code. Empty disables requests.
         property bool hideLocation: false // Privacy: no city name on any family's weather
     }
     property JsonObject translator: JsonObject {

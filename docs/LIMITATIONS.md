@@ -14,7 +14,7 @@ iNiR runs on Niri, Umbriel and Hyprland. On Umbriel a few things work differentl
 
 **Audio.** iNiR needs PipeWire. PulseAudio-only setups do not work. Volume protection can be too strict after suspend. Turn it off in Settings › System › Audio (Waffle: General › Audio › Volume protection; iRiS: Sound & Feedback › Volume › Ear protection).
 
-**Weather and location.** Weather comes from Open-Meteo and needs no key. It refreshes every 10 minutes by default. Change that in Settings › Services › Weather (Waffle: Waffle Style › Weather; iRiS: Sources › Weather). GPS is off by default. When you turn on "Use GPS location", it needs geoclue.
+**Weather and location.** [Configured NMC stations](SERVICES.md#nmc-weather-priority) take priority. Other locations and missing fields use wttr.in with Open-Meteo as fallback. Weather needs no key and refreshes every 10 minutes by default. Change that in Settings › Services › Weather (Waffle: Waffle Style › Weather; iRiS: Sources › Weather). GPS is off by default. When you turn on "Use GPS location", it needs geoclue.
 
 ## AI
 
