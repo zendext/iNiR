@@ -246,7 +246,7 @@ Singleton {
     function getSafeIcon(item): string {
         if (!item) return "";
         const id = String(item.id ?? "");
-        const replacement = root._iconOverrides[id];
+        const replacement = TrayIcons.overrideForItem(root._iconOverrides, item);
         if (replacement?.icon) {
             const unread = Persistent.states.trayUnreadApps.includes(id) || item.status === Status.NeedsAttention;
             const source = String(unread && replacement.unreadIcon ? replacement.unreadIcon : replacement.icon);

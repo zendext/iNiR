@@ -7,6 +7,7 @@ function defaults(directory, bluetoothEnabled = true, bluetoothConnected = false
         blueman: { icon: `${directory}/${bluetoothIcon}` },
         "remmina-icon": { icon: `${directory}/remmina-symbolic.svg` },
         Orca_status_icon_1: { icon: `${directory}/orca-symbolic.svg` },
+        chrome_status_icon_1: { icon: `${directory}/chatgpt-symbolic.svg`, tooltipTitle: "ChatGPT" },
         TelegramDesktop: {
             icon: `${directory}/telegram-symbolic.svg`,
             unreadIcon: `${directory}/telegram-unread.svg`,
@@ -23,6 +24,12 @@ function defaults(directory, bluetoothEnabled = true, bluetoothConnected = false
             apps: ["feishu", "bytedance-feishu", "lark", "飞书"]
         }
     };
+}
+
+function overrideForItem(config, item) {
+    const entry = config[item.id];
+    if (entry?.tooltipTitle && entry.tooltipTitle !== item.tooltipTitle) return null;
+    return entry;
 }
 
 function appKey(value) {

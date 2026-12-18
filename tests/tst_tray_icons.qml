@@ -60,6 +60,17 @@ TestCase {
         compare(TrayIcons.afterNotification(bundled, [], { appName: "WeChat" }, "anki"), ["wechat"])
     }
 
+    function test_chatgpt_requires_its_tooltip_on_the_shared_chrome_id() {
+        const bundled = TrayIcons.defaults("/assets/tray-icons")
+        const id = "chrome_status_icon_1"
+        const chatgpt = { id: id, tooltipTitle: "ChatGPT" }
+        compare(TrayIcons.overrideForItem(bundled, chatgpt).icon, "/assets/tray-icons/chatgpt-symbolic.svg")
+        verify(!TrayIcons.overrideForItem(bundled, { id: id, tooltipTitle: "Google Chrome" }))
+        verify(!TrayIcons.overrideForItem(bundled, { id: id, tooltipTitle: "" }))
+        verify(!TrayIcons.overrideForItem(bundled, { id: "other", tooltipTitle: "ChatGPT" }))
+        compare(TrayIcons.overrideForItem(bundled, { id: "Orca_status_icon_1" }).icon, "/assets/tray-icons/orca-symbolic.svg")
+    }
+
     function test_telegram_notification_and_focus_data() {
         return [
             { tag: "app-name", notification: { appName: "Telegram", desktopEntry: "" }, windowApp: "org.telegram.desktop" },

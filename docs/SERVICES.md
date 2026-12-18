@@ -172,6 +172,7 @@ with qs-rs installed to check the request sequence offline.
 | Blueman (Bluetooth) | `blueman` | Monochrome on, connected and disabled icons |
 | Remmina | `remmina-icon` | Monochrome icon |
 | Orca | `Orca_status_icon_1` | Monochrome icon |
+| ChatGPT | `chrome_status_icon_1` | Monochrome icon when the tooltip title is `ChatGPT` |
 | Telegram Desktop | `TelegramDesktop` | Monochrome icon and red-dot notification variant |
 | WeChat | `wechat` | Monochrome icon and red-dot notification variant |
 | Feishu / Lark | `lark_status_icon_1` | Monochrome icon and red-dot notification variant |
@@ -222,10 +223,14 @@ For different client ids or personal artwork, `~/.config/inir/tray-icons.json`
 }
 ```
 
-Keys are the client's StatusNotifierItem `Id`. An object replaces that app's
-bundled entry; `false` restores its native icon. `icon` is the normal artwork,
-`unreadIcon` is optional, and `apps` matches notification identities and window
-app ids, defaulting to the tray id. Notifications use their desktop entry when
+Keys are the client's StatusNotifierItem `Id`. An object replaces the bundled
+entry for that id. Use `false` to restore the native icon. For shared ids, set
+`tooltipTitle` to require an exact match. For example, keep `"tooltipTitle": "ChatGPT"`
+in a custom `chrome_status_icon_1` entry so other clients retain their own icons.
+
+`icon` selects the normal artwork and `unreadIcon` optionally supplies the badge
+variant. `apps` matches notification identities and window app ids, defaulting
+to the tray id. Notifications use their desktop entry when
 present, otherwise their original app name, including localized names such as
 `飞书`; include both notification names and window app ids in `apps`.
 
